@@ -1,810 +1,1063 @@
-<!DOCTYPE html>
-<html lang="pl">
+<!doctype html>
+<html lang="en">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Pixel Art Creator</title>
-    <style>
-        @import url('https://fonts.googleapis.com/css2?family=Press+Start+2P&family=VT323&family=Silkscreen&display=swap');
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#191920">
+  <title>Pixel Art Creator</title>
+  <style>
+* { box-sizing: border-box; }
+:root {
+  color-scheme: dark;
+  --bg: #14141a;
+  --panel: #1c1c24;
+  --border: #31313d;
+  --control: #262631;
+  --muted: #a7a7b9;
+  --accent: #bca4ff;
+  --ink: #1b142e;
+  --gutter: clamp(16px, 1.65vw, 26px);
+  font: 14px/1.4 Inter, system-ui, -apple-system, "Segoe UI", sans-serif;
+  color: #f3f2fa;
+  background: var(--bg);
+}
+body, h1, h2, h3 { margin: 0; }
+body { display: flex; flex-direction: column; min-height: 600px; height: 100vh; height: 100dvh; }
+h1, h2 { font-size: 15px; font-weight: 650; letter-spacing: -.025em; }
+h3 { font-size: 12px; font-weight: 500; color: var(--muted); margin: 17px 0 10px; }
+button, select, input {
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  min-width: 0;
+}
+button, select {
+  cursor: pointer;
+  height: 36px;
+  border-radius: 8px;
+  color: #d6d5e0;
+  font-size: 13px;
+  font-weight: 550;
+}
+button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 0 9px;
+  user-select: none;
+  transition: background-color .12s, color .12s;
+}
+button:disabled, select:disabled { opacity: .35; cursor: default; }
+button:enabled:hover, select:enabled:hover { background-color: #343441; color: #fff; }
+button:enabled:active { transform: translateY(1px); }
+select, .secondary, .hex, .field {
+  padding: 0 12px;
+  border: 1px solid #3a3a47;
+  background: var(--control);
+  border-radius: 8px;
+}
+select { padding: 0 6px; height: 31px; font-size: 12px; }
+.primary, .rail button[aria-pressed="true"] { color: var(--ink); background: var(--accent); }
+.primary { padding: 0 15px; font-weight: 650; }
+.primary:enabled:hover, .rail button[aria-pressed="true"]:hover { color: #110828; background: #d1c1ff; }
+:focus-visible, .hex:focus-within, .color-well:focus-within { outline: 2px solid var(--accent); outline-offset: 3px; }
+[hidden] { display: none !important; }
+svg { flex: none; width: 18px; height: 18px; display: block; }
+i { display: inline-flex; }
+header, h1, nav, .bar, .group, .size, .color-row, .palette-heading, .preview-heading,
+footer, footer > span, .dialog-heading, .actions { display: flex; align-items: center; }
+header, .rail, .bar, .inspector, footer { background: var(--panel); }
+header { padding: 0 var(--gutter); height: 68px; flex: none; border-bottom: 1px solid var(--border); gap: 20px; }
+h1 { font-size: 19px; line-height: 1; letter-spacing: -.75px; gap: 12px; white-space: nowrap; }
+.logo { width: 32px; height: 32px; color: var(--accent); shape-rendering: crispEdges; }
+h1::after, .divider { content: ""; height: 22px; width: 1px; background: #393945; }
+h1::after { margin-left: 12px; }
+#rename { gap: 10px; padding: 0 6px; font-weight: 500; font-size: 14px; }
+#projectName { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; max-width: 28vw; }
+#rename svg { width: 14px; color: var(--muted); }
+nav { margin-left: auto; gap: 10px; }
+nav button { height: 38px; white-space: nowrap; }
+#gallery { margin-right: 5px; }
+main { display: grid; grid-template-columns: 76px minmax(0, 1fr) clamp(268px, 22vw, 312px); flex: 1; min-height: 0; }
+.rail, #tools, .rail-bottom { display: flex; flex-direction: column; align-items: center; gap: 7px; }
+.rail { padding: 19px 0 13px; border-right: 1px solid var(--border); overflow-y: auto; }
+.rail-bottom { margin-top: auto; }
+.rail button { width: 43px; height: 43px; position: relative; border-radius: 10px; }
+.rail svg { width: 21px; height: 21px; }
+.rail .divider { width: 28px; height: 1px; margin: 5px 0; }
+.rail #clear:hover { color: #ff939e; }
+.rail-bottom button { color: var(--muted); }
+.workspace { display: grid; grid-template-rows: 55px minmax(0, 1fr) 38px; min-height: 0; min-width: 0; }
+.bar, footer, .palette-heading, .preview-heading, .dialog-heading { justify-content: space-between; }
+.bar { padding: 0 15px; border-bottom: 1px solid var(--border); background: #191920; }
+.group { gap: 2px; }
+.bar .divider { margin: 0 10px; }
+.size { gap: 12px; color: #dfdee9; font-size: 13px; font-weight: 500; }
+#grid[aria-pressed="true"], #pick[aria-pressed="true"] { background: #353048; color: #c7b2ff; }
+#zoom, #coords, .hex, kbd { font: 13px ui-monospace, "SFMono-Regular", Consolas, monospace; }
+#zoom { width: 55px; padding: 0; }
+#stage {
+  min-height: 0;
+  min-width: 0;
+  overflow: auto;
+  display: flex;
+  padding: 24px;
+  background: radial-gradient(circle, #2c2c37 1px, transparent 1.25px) center / 18px 18px, #121218;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+}
+#board {
+  margin: auto;
+  flex: none;
+  position: relative;
+  box-shadow: 0 0 0 1px #ffffff20, 0 10px 38px #0005;
+  cursor: crosshair;
+}
+canvas { display: block; image-rendering: pixelated; }
+#pixelCanvas { width: 100%; height: 100%; touch-action: none; user-select: none; -webkit-touch-callout: none; }
+#lines, #cursor { position: absolute; pointer-events: none; }
+#lines {
+  inset: 0;
+  background-image: linear-gradient(to right, #140e2516 1px, transparent 1px),
+                    linear-gradient(to bottom, #140e2516 1px, transparent 1px);
+  background-size: var(--cell) var(--cell);
+}
+#cursor { outline: 1px solid white; box-shadow: 0 0 0 2px #15151a; }
+footer { justify-content: flex-start; padding: 0 22px; border-top: 1px solid var(--border); gap: 20px; color: var(--muted); font-size: 12px; }
+footer > span { gap: 8px; }
+footer svg { width: 15px; height: 15px; }
+#coords { font-size: 11px; }
+#mobileTool { display: none; }
+.hint { margin-left: auto; }
 
-        * {
-            margin: 0;
-            padding: 0;
-            box-sizing: border-box;
-            image-rendering: pixelated;
-            image-rendering: -moz-crisp-edges;
-            image-rendering: crisp-edges;
-        }
+.inspector { border-left: 1px solid var(--border); overflow: auto; scrollbar-width: thin; }
+.inspector section { padding: var(--gutter); }
+.color-row { margin-top: 14px; gap: 9px; }
+.color-well { border-radius: 8px; width: 39px; height: 37px; overflow: hidden; display: flex; }
+#colorPicker { width: 100%; height: 100%; padding: 0; opacity: 0; cursor: pointer; }
+.hex { display: flex; align-items: center; gap: 4px; height: 37px; flex: 1; color: var(--muted); }
+#hex { width: 100%; color: #efeff5; letter-spacing: 1px; text-transform: uppercase; outline: none; padding: 0; }
+#pick { background-color: var(--control); border: 1px solid #3a3a47; }
+.palette-heading { margin: 24px 0 15px; }
+#colorPalette, #recentColors { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 8px; }
+.swatch {
+  padding: 0;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 1;
+  background: var(--swatch);
+  border-radius: 6px;
+  box-shadow: inset 0 0 0 1px #ffffff1a;
+}
+.swatch:enabled:hover { background-color: var(--swatch); transform: scale(1.09); }
+.swatch[aria-pressed="true"] { outline: 2px solid white; outline-offset: 2px; }
+#recentColors > * { height: 23px; aspect-ratio: auto; }
+.empty { background: var(--control); border: 1px dashed #434353; border-radius: 6px; }
+.preview { border-top: 1px solid var(--border); }
+.preview-heading { margin-bottom: 14px; height: 23px; }
+#expand { color: var(--muted); margin-right: -6px; }
+.checker {
+  background: repeating-conic-gradient(#1b1b23 0 25%, #16161d 0 50%) 0 0 / 20px 20px;
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  display: grid;
+  place-items: center;
+  padding: 13px;
+}
+#preview { width: min(100%, 16vh, 166px); }
+dialog {
+  color: inherit;
+  width: min(422px, 94vw);
+  background: var(--panel);
+  border: 1px solid #434352;
+  border-radius: 16px;
+  padding: 22px;
+  box-shadow: 0 16px 70px #0007;
+  max-height: 90dvh;
+}
+dialog::backdrop { background: #07070ca8; backdrop-filter: blur(4px); }
+dialog h2 { font-size: 18px; }
+dialog:has(.cards), dialog:has(.full) { width: min(640px, 94vw); }
+#content { margin-top: 17px; }
+#content label { display: grid; gap: 7px; margin: 14px 0; color: var(--muted); font-size: 13px; }
+#content select, .field { font-size: 14px; height: 40px; color: #fff; }
+#content p { font-size: 13px; color: var(--muted); }
+.actions { margin-top: 24px; gap: 10px; justify-content: flex-end; }
+.cards { display: grid; gap: 12px; grid-template-columns: repeat(auto-fill, minmax(125px, 1fr)); }
+.cards button { flex-direction: column; padding: 10px; height: auto; background-color: var(--control); }
+.cards span { width: 100%; text-overflow: ellipsis; white-space: nowrap; overflow: hidden; }
+.cards canvas, .full { width: 100%; }
+.shortcuts { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 8px; }
+kbd { border: 1px solid #414152; padding: 3px 6px; border-radius: 5px; justify-self: end; color: var(--muted); }
+#message { position: fixed; bottom: 26px; left: 50%; transform: translateX(-50%); background: #eee8ff; color: var(--ink); z-index: 3; box-shadow: 0 5px 18px #0005; padding: 11px 16px; border-radius: 10px; font-size: 13px; font-weight: 550; text-align: center; width: max-content; max-width: 92vw; pointer-events: none; }
 
-        body {
-            font-family: 'Press Start 2P', cursive;
-            background: linear-gradient(135deg, #667eea 0%, #764ba2 25%, #f093fb 50%, #4facfe 75%, #00f2fe 100%);
-            background-size: 400% 400%;
-            animation: gradientShift 15s ease infinite;
-            background-attachment: fixed;
-            position: relative;
-            min-height: 100vh;
-            display: flex;
-            justify-content: center;
-            align-items: center;
-            padding: 20px;
-            overflow-y: auto;
-        }
-
-        body::before {
-            content: '';
-            position: fixed;
-            top: 0;
-            left: 0;
-            right: 0;
-            bottom: 0;
-            background-image: 
-                repeating-linear-gradient(0deg, transparent, transparent 4px, rgba(255,255,255,.1) 4px, rgba(255,255,255,.1) 8px),
-                repeating-linear-gradient(90deg, transparent, transparent 4px, rgba(255,255,255,.1) 4px, rgba(255,255,255,.1) 8px);
-            pointer-events: none;
-            z-index: 0;
-        }
-
-        @keyframes gradientShift {
-            0% { background-position: 0% 50%; }
-            50% { background-position: 100% 50%; }
-            100% { background-position: 0% 50%; }
-        }
-
-        .container {
-            background: rgba(255, 255, 255, 0.95);
-            border: 4px solid #6366f1;
-            box-shadow: 
-                0 0 0 2px #a5b4fc,
-                12px 12px 0 0 rgba(67, 56, 202, 0.8),
-                0 0 60px rgba(99, 102, 241, 0.4);
-            padding: 25px;
-            max-width: 95%;
-            width: 100%;
-            position: relative;
-            z-index: 1;
-        }
-
-        h1 {
-            text-align: center;
-            background: linear-gradient(45deg, #6366f1, #8b5cf6, #ec4899, #f59e0b);
-            background-size: 300% 300%;
-            -webkit-background-clip: text;
-            background-clip: text;
-            -webkit-text-fill-color: transparent;
-            animation: gradientText 3s ease infinite;
-            margin-bottom: 8px;
-            font-size: 1.5em;
-            text-shadow: none;
-            letter-spacing: 2px;
-            filter: drop-shadow(3px 3px 0px rgba(99, 102, 241, 0.3));
-        }
-
-        @keyframes gradientText {
-            0%, 100% { background-position: 0% 50%; }
-            50% { background-position: 100% 50%; }
-        }
-
-        .subtitle {
-            text-align: center;
-            color: #8b5cf6;
-            margin-bottom: 25px;
-            font-size: 0.5em;
-            letter-spacing: 1px;
-        }
-
-        .controls {
-            display: flex;
-            flex-wrap: wrap;
-            gap: 12px;
-            margin-bottom: 20px;
-            padding: 15px;
-            background: linear-gradient(135deg, #f0f9ff 0%, #faf5ff 50%, #fef3c7 100%);
-            border: 3px solid #6366f1;
-            position: relative;
-        }
-
-        .controls::before {
-            content: '';
-            position: absolute;
-            top: 0;
-            left: 0;
-            right: 0;
-            bottom: 0;
-            background-image: 
-                repeating-linear-gradient(0deg, transparent, transparent 3px, rgba(99,102,241,.05) 3px, rgba(99,102,241,.05) 6px),
-                repeating-linear-gradient(90deg, transparent, transparent 3px, rgba(139,92,246,.05) 3px, rgba(139,92,246,.05) 6px);
-            pointer-events: none;
-        }
-
-        .control-group {
-            display: flex;
-            flex-direction: column;
-            gap: 8px;
-        }
-
-        .control-group label {
-            font-size: 0.5em;
-            color: #6366f1;
-            text-transform: uppercase;
-            letter-spacing: 1px;
-        }
-
-        select, input[type="color"], input[type="text"], input[type="number"] {
-            padding: 8px 12px;
-            border: 3px solid #6366f1;
-            background: #ffffff;
-            color: #4338ca;
-            font-family: 'Press Start 2P', cursive;
-            font-size: 0.5em;
-            cursor: pointer;
-            box-shadow: 4px 4px 0 0 #c7d2fe;
-        }
-
-        select:hover, input[type="color"]:hover, input[type="text"]:hover, input[type="number"]:hover {
-            border-color: #8b5cf6;
-            transform: translate(-2px, -2px);
-            box-shadow: 6px 6px 0 0 #c7d2fe;
-        }
-
-        select:active, input[type="color"]:active, input[type="text"]:active, input[type="number"]:active {
-            transform: translate(2px, 2px);
-            box-shadow: 2px 2px 0 0 #c7d2fe;
-        }
-
-        input[type="color"] {
-            width: 70px;
-            height: 45px;
-            cursor: pointer;
-            padding: 4px;
-        }
-
-        input[type="text"] {
-            min-width: 150px;
-        }
-
-        input[type="number"] {
-            width: 80px;
-        }
-
-        .tools {
-            display: flex;
-            gap: 8px;
-            flex-wrap: wrap;
-        }
-
-        .tool-btn {
-            padding: 10px 15px;
-            background: #ffffff;
-            border: 3px solid #6366f1;
-            color: #6366f1;
-            cursor: pointer;
-            font-family: 'Press Start 2P', cursive;
-            font-size: 0.5em;
-            box-shadow: 4px 4px 0 0 #c7d2fe;
-            transition: all 0.1s;
-        }
-
-        .tool-btn:hover {
-            border-color: #8b5cf6;
-            color: #8b5cf6;
-            transform: translate(-2px, -2px);
-            box-shadow: 6px 6px 0 0 #c7d2fe;
-        }
-
-        .tool-btn:active {
-            transform: translate(2px, 2px);
-            box-shadow: 2px 2px 0 0 #c7d2fe;
-        }
-
-        .tool-btn.active {
-            background: #6366f1;
-            color: #fff;
-            border-color: #6366f1;
-        }
-
-        .action-btn {
-            padding: 10px 18px;
-            background: #6366f1;
-            color: #fff;
-            border: 3px solid #4338ca;
-            cursor: pointer;
-            font-family: 'Press Start 2P', cursive;
-            font-size: 0.5em;
-            box-shadow: 4px 4px 0 0 #c7d2fe;
-            transition: all 0.1s;
-        }
-
-        .action-btn:hover {
-            background: #8b5cf6;
-            transform: translate(-2px, -2px);
-            box-shadow: 6px 6px 0 0 #c7d2fe;
-        }
-
-        .action-btn:active {
-            transform: translate(2px, 2px);
-            box-shadow: 2px 2px 0 0 #c7d2fe;
-        }
-
-        .action-btn.danger {
-            background: #ef4444;
-            border-color: #dc2626;
-        }
-
-        .action-btn.danger:hover {
-            background: #f87171;
-        }
-
-        .canvas-container {
-            display: flex;
-            justify-content: center;
-            margin-bottom: 20px;
-            padding: 15px;
-            background: linear-gradient(135deg, #ddd6fe 0%, #fbcfe8 50%, #fde68a 100%);
-            border: 3px solid #6366f1;
-            overflow: auto;
-            position: relative;
-        }
-
-        .canvas-container::before {
-            content: '';
-            position: absolute;
-            top: 0;
-            left: 0;
-            right: 0;
-            bottom: 0;
-            background-image: 
-                repeating-linear-gradient(45deg, transparent, transparent 10px, rgba(255,255,255,.2) 10px, rgba(255,255,255,.2) 20px);
-            pointer-events: none;
-        }
-
-        #pixelCanvas {
-            border: 4px solid #6366f1;
-            cursor: crosshair;
-            background: #fff;
-            box-shadow: 
-                0 0 0 2px #a5b4fc,
-                8px 8px 0 0 #4338ca;
-            display: block;
-            margin: 0 auto;
-            position: relative;
-            z-index: 1;
-        }
-
-        .color-palette {
-            display: grid;
-            grid-template-columns: repeat(auto-fill, minmax(35px, 1fr));
-            gap: 6px;
-            margin-top: 10px;
-        }
-
-        .color-swatch {
-            width: 35px;
-            height: 35px;
-            border: 3px solid #6366f1;
-            cursor: pointer;
-            box-shadow: 3px 3px 0 0 #c7d2fe;
-            transition: all 0.1s;
-        }
-
-        .color-swatch:hover {
-            transform: translate(-2px, -2px);
-            box-shadow: 5px 5px 0 0 #c7d2fe;
-            border-color: #8b5cf6;
-        }
-
-        .color-swatch:active {
-            transform: translate(1px, 1px);
-            box-shadow: 2px 2px 0 0 #c7d2fe;
-        }
-
-        .color-swatch.active {
-            border: 3px solid #8b5cf6;
-            box-shadow: 
-                0 0 0 2px #6366f1,
-                5px 5px 0 2px #c7d2fe;
-        }
-
-        .info {
-            text-align: center;
-            color: #4338ca;
-            font-size: 0.45em;
-            margin-top: 15px;
-            padding: 12px;
-            background: linear-gradient(135deg, #e0e7ff 0%, #fae8ff 100%);
-            border: 3px solid #6366f1;
-            line-height: 1.6;
-        }
-
-        /* Pixel icons using CSS */
-        .tool-btn::before {
-            display: inline-block;
-            margin-right: 8px;
-        }
-
-        .tool-btn[data-tool="draw"]::before {
-            content: "▓";
-        }
-
-        .tool-btn[data-tool="erase"]::before {
-            content: "░";
-        }
-
-        .tool-btn[data-tool="fill"]::before {
-            content: "▒";
-        }
-
-        .tool-btn[data-tool="line"]::before {
-            content: "─";
-        }
-
-        .tool-btn[data-tool="rectangle"]::before {
-            content: "□";
-        }
-
-        .tool-btn[data-tool="circle"]::before {
-            content: "○";
-        }
-
-        .action-btn:nth-child(1)::before {
-            content: "↓ ";
-        }
-
-        .action-btn:nth-child(2)::before {
-            content: "☆ ";
-        }
-
-        .action-btn.danger::before {
-            content: "✕ ";
-        }
-
-        @media (max-width: 768px) {
-            h1 {
-                font-size: 1em;
-            }
-
-            .subtitle {
-                font-size: 0.4em;
-            }
-
-            .controls {
-                flex-direction: column;
-            }
-
-            .tool-btn, .action-btn, select {
-                font-size: 0.45em;
-            }
-
-            .control-group label {
-                font-size: 0.45em;
-            }
-
-            .info {
-                font-size: 0.4em;
-            }
-        }
-
-        /* Scrollbar styling */
-        ::-webkit-scrollbar {
-            width: 12px;
-            height: 12px;
-        }
-
-        ::-webkit-scrollbar-track {
-            background: linear-gradient(135deg, #e0e7ff 0%, #fae8ff 100%);
-            border: 2px solid #6366f1;
-        }
-
-        ::-webkit-scrollbar-thumb {
-            background: linear-gradient(135deg, #6366f1 0%, #8b5cf6 100%);
-            border: 2px solid #a5b4fc;
-        }
-
-        ::-webkit-scrollbar-thumb:hover {
-            background: linear-gradient(135deg, #8b5cf6 0%, #ec4899 100%);
-        }
-    </style>
+@media (min-width: 861px) and (max-height: 790px) {
+  .inspector section { padding: 16px 20px; }
+  .palette-heading { margin: 16px 0 12px; }
+  .color-row { margin-top: 10px; }
+  #colorPalette, #recentColors { gap: 6px; }
+  .swatch { aspect-ratio: 1.18; }
+  #tools, .rail, .rail-bottom { gap: 4px; }
+  .rail button { width: 40px; height: 40px; }
+  #preview { width: 14vh; }
+}
+@media (max-width: 1030px) {
+  #toolName, .hint, #grid span { display: none; }
+  header { gap: 10px; }
+  nav { gap: 5px; }
+  .bar { padding: 0 9px; }
+  .bar .divider { margin: 0 5px; }
+}
+@media (max-width: 860px) {
+  body { min-height: 0; height: auto; }
+  header { height: 56px; gap: 8px; padding: 0 12px; }
+  h1 span, h1::after, nav span, .rail .divider, .rail-bottom #help, #fit { display: none; }
+  .logo { width: 27px; height: 27px; }
+  #rename { gap: 6px; padding: 0 2px; }
+  #projectName { max-width: max(66px, calc(100vw - 245px)); }
+  nav button { width: 37px; height: 37px; padding: 0; }
+  #gallery { margin: 0; }
+  main { display: flex; flex-direction: column; }
+  .workspace { order: -1; grid-template-rows: 47px clamp(265px, min(96vw, 55dvh), 590px) 30px; }
+  #stage { padding: 12px; }
+  .bar { padding: 0 8px; }
+  .bar button { padding: 0 7px; }
+  #zoom { width: 47px; }
+  .bar .divider { margin: 0 3px; }
+  .group { gap: 0; }
+  footer { padding: 0 14px; font-size: 11px; gap: 10px; }
+  #coords { display: none; }
+  .hint { display: none; }
+  #mobileTool { display: block; margin-left: auto; }
+  #tools, .rail-bottom { display: contents; }
+  .rail { display: grid; grid-template-columns: repeat(9, minmax(0, 49px)); gap: 2px; }
+  .rail { justify-content: center; border: 1px solid var(--border); border-width: 1px 0; padding: 8px; }
+  .rail-bottom { margin: 0; }
+  .rail button { width: 100%; height: 42px; padding: 0; }
+  .rail svg { width: 19px; height: 19px; }
+  .inspector { display: flex; justify-content: center; border: 0; overflow: visible; }
+  .colors { flex: 1; max-width: 520px; }
+  .preview { flex: 1; max-width: 300px; border: 0; }
+  .colors > h2 { display: none; }
+  .color-row { margin: 0; }
+  .palette-heading { margin: 13px 0; }
+  #colorPalette, #recentColors { gap: 8px; }
+  #colorPalette { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+  .swatch { aspect-ratio: 1.45; }
+  #recentColors > * { height: 32px; }
+  .color-well { width: 48px; }
+}
+@media (max-width: 600px) {
+  .inspector { display: block; }
+  .inspector section { max-width: none; padding: 14px 16px; }
+  .colors { display: grid; grid-template-columns: 1fr auto; gap: 15px 10px; }
+  .palette-heading { margin: 0; }
+  .palette-heading h2 { display: none; }
+  #colorPalette, .recent { grid-column: 1 / -1; }
+  .recent h3 { margin-top: 0; }
+  #palette { height: 37px; }
+  .color-row { min-width: 0; gap: 6px; }
+  .hex { padding: 0 6px; min-width: 78px; }
+  .preview { border-top: 1px solid var(--border); }
+}
+@media (max-width: 370px) {
+  .bar button { padding: 0 5px; }
+  #rename i, #pick { display: none; }
+  nav { gap: 2px; }
+  .bar .divider { visibility: hidden; margin: 0 1px; }
+  #projectName { max-width: calc(100vw - 220px); }
+}
+</style>
 </head>
 <body>
-    <div class="container">
-        <h1>PIXEL ART</h1>
-        <p class="subtitle">~ CREATE RETRO GRAPHICS ~</p>
+  <header>
+    <h1>
+      <svg class="logo" viewBox="0 0 16 16" aria-hidden="true" fill="currentColor">
+        <path d="M3 1h2v2H3zm8 0h2v2h-2zM5 3h6v2h3v2h2v5h-2v-2h-1v3H3v-3H2v2H0V7h2V5h3zM2 13h3v2H2zm9 0h3v2h-3z"/>
+        <path fill="#191920" d="M4 7h2v3H4zm6 0h2v3h-2z"/>
+      </svg>
+      <span>Pixel Art Creator</span>
+    </h1>
+    <button id="rename" title="Rename artwork"><span id="projectName"></span><i data-icon="pencil"></i></button>
+    <nav aria-label="File">
+      <button id="new" title="New canvas" aria-label="New canvas"><i data-icon="plus"></i><span>New</span></button>
+      <button id="gallery" title="Gallery" aria-label="Gallery"><i data-icon="gallery"></i><span>Gallery</span></button>
+      <button id="save" class="secondary" title="Save to gallery (Ctrl+S)" aria-label="Save to gallery"><i data-icon="save"></i><span>Save</span></button>
+      <button id="export" class="primary" title="Export PNG" aria-label="Export PNG"><i data-icon="download"></i><span>Export PNG</span></button>
+    </nav>
+  </header>
 
-        <div class="controls">
-            <div class="control-group">
-                <label>GRID SIZE</label>
-                <select id="gridSize">
-                    <option value="16">16 x 16</option>
-                    <option value="32" selected>32 x 32</option>
-                    <option value="48">48 x 48</option>
-                </select>
-            </div>
+  <main>
+    <aside class="rail" aria-label="Drawing tools">
+      <div id="tools" role="group" aria-label="Tools"></div>
+      <div class="rail-bottom">
+        <button id="clear" title="Clear canvas" aria-label="Clear canvas"><i data-icon="trash"></i></button>
+        <button id="help" title="Keyboard shortcuts (?)" aria-label="Keyboard shortcuts"><i data-icon="keyboard"></i></button>
+      </div>
+    </aside>
 
-            <div class="control-group">
-                <label>PIXEL SIZE</label>
-                <select id="pixelSize">
-                    <option value="6">TINY (6px)</option>
-                    <option value="8">SMALL (8px)</option>
-                    <option value="10" selected>MEDIUM (10px)</option>
-                    <option value="12">LARGE (12px)</option>
-                </select>
-            </div>
-
-            <div class="control-group">
-                <label>COLOR</label>
-                <input type="color" id="colorPicker" value="#667eea">
-            </div>
-
-            <div class="control-group">
-                <label>TOOLS</label>
-                <div class="tools">
-                    <button class="tool-btn active" data-tool="draw">DRAW</button>
-                    <button class="tool-btn" data-tool="erase">ERASE</button>
-                    <button class="tool-btn" data-tool="fill">FILL</button>
-                    <button class="tool-btn" data-tool="line">LINE</button>
-                    <button class="tool-btn" data-tool="rectangle">RECT</button>
-                    <button class="tool-btn" data-tool="circle">CIRCLE</button>
-                </div>
-            </div>
+    <section class="workspace" aria-label="Artwork">
+      <div class="bar">
+        <div class="group">
+          <button id="undo" aria-label="Undo" title="Undo (Ctrl+Z)" disabled><i data-icon="undo"></i></button>
+          <button id="redo" aria-label="Redo" title="Redo (Ctrl+Shift+Z)" disabled><i data-icon="redo"></i></button>
+          <span class="divider"></span>
+          <label class="size"><span id="toolName">Pencil</span>
+            <select id="brush" aria-label="Brush size">
+              <option value="1">1 px</option><option value="2">2 px</option>
+              <option value="3">3 px</option><option value="4">4 px</option>
+            </select>
+          </label>
         </div>
+        <div class="group">
+          <button id="grid" aria-pressed="true" aria-label="Grid" title="Toggle grid (G)"><i data-icon="grid"></i><span>Grid</span></button>
+          <span class="divider"></span>
+          <button id="smaller" title="Zoom out (-)" aria-label="Zoom out"><i data-icon="minus"></i></button>
+          <button id="zoom" title="Fit to window (0)" aria-label="Fit to window">100%</button>
+          <button id="larger" title="Zoom in (+)" aria-label="Zoom in"><i data-icon="plus"></i></button>
+          <button id="fit" title="Fit to window (0)" aria-label="Reset zoom"><i data-icon="fit"></i></button>
         </div>
-
-        <div class="controls">
-            <div class="control-group" style="flex: 1;">
-                <label>COLOR PALETTE</label>
-                <div class="color-palette" id="colorPalette"></div>
-            </div>
+      </div>
+      <div id="stage">
+        <div id="board">
+          <canvas id="pixelCanvas" aria-label="Pixel drawing canvas"></canvas>
+          <div id="lines"></div>
+          <div id="cursor" hidden></div>
         </div>
+      </div>
+      <footer>
+        <span><i data-icon="canvas"></i><span id="dimensions"></span></span>
+        <span id="coords"></span>
+        <span id="mobileTool"></span>
+        <span class="hint"><i data-icon="mouse"></i>Right-click to erase</span>
+      </footer>
+    </section>
 
-        <div class="canvas-container">
-            <canvas id="pixelCanvas"></canvas>
+    <aside class="inspector" aria-label="Color and preview">
+      <section class="colors">
+        <h2>Color</h2>
+        <div class="color-row">
+          <label class="color-well" title="Choose a custom color">
+            <input id="colorPicker" type="color" aria-label="Custom color">
+          </label>
+          <label class="hex">#<input id="hex" maxlength="7" spellcheck="false" aria-label="Hex color"></label>
+          <button id="pick" title="Eyedropper (I)" aria-label="Eyedropper"><i data-icon="pick"></i></button>
         </div>
-
-        <div class="controls">
-            <button class="action-btn" onclick="downloadImage()">SAVE PNG</button>
-            <button class="action-btn" onclick="saveToGallery()">GALLERY</button>
-            <button class="action-btn danger" onclick="clearCanvas()">CLEAR</button>
+        <div class="palette-heading">
+          <h2>Palette</h2>
+          <select id="palette" aria-label="Palette">
+            <option>Studio</option><option>Sunset Lake</option><option>Pastel</option><option>Grayscale</option>
+          </select>
         </div>
-
-        <div class="info">
-            [!] CLICK AND DRAG TO DRAW FASTER<br>RIGHT CLICK = ERASER
+        <div id="colorPalette" aria-label="Color swatches"></div>
+        <div class="recent">
+          <h3>Recent colors</h3>
+          <div id="recentColors"></div>
         </div>
-    </div>
+      </section>
+      <section class="preview">
+        <div class="preview-heading">
+          <h2>Preview</h2>
+          <button id="expand" title="Enlarge preview" aria-label="Enlarge preview"><i data-icon="expand"></i></button>
+        </div>
+        <div class="checker"><canvas id="preview" aria-label="Live preview"></canvas></div>
+      </section>
+    </aside>
+  </main>
 
-    <script>
-        const canvas = document.getElementById('pixelCanvas');
-        const ctx = canvas.getContext('2d');
-        const colorPicker = document.getElementById('colorPicker');
-        const gridSizeSelect = document.getElementById('gridSize');
-        const pixelSizeSelect = document.getElementById('pixelSize');
-        
-        let currentColor = '#667eea';
-        let currentTool = 'draw';
-        let isDrawing = false;
-        let gridSize = 32;
-        let pixelSize = 10;
-        let grid = [];
-        let startX, startY;
-        let tempGrid = [];
-        let isShapeMode = false;
+  <dialog id="dialog" aria-labelledby="dialogTitle">
+    <form id="form">
+      <div class="dialog-heading">
+        <h2 id="dialogTitle"></h2>
+        <button type="button" id="close" aria-label="Close dialog"><i data-icon="close"></i></button>
+      </div>
+      <div id="content"></div>
+      <div class="actions">
+        <button type="button" id="cancel" class="secondary">Cancel</button>
+        <button id="confirm" class="primary"></button>
+      </div>
+    </form>
+  </dialog>
+  <output id="message" role="status" hidden></output>
+<script>
+// Editable starter artwork. Each letter indexes one color in the palette.
+const sunsetColors = [
+  '#37296B', '#513583', '#70469D', '#9755AB', '#BE65B1', '#E5719D',
+  '#FA818C', '#FF9779', '#FFAD70', '#FFC872', '#FFE588', '#FFF7C6',
+  '#D26089', '#A84D83', '#453177', '#282457', '#13152F', '#181820',
+  '#483E56', '#847898', '#C8BAD8', '#EBD9E0', '#FFFFFF', '#BD3958',
+  '#F65760', '#68C8DC', '#3998BC', '#315893', '#35B78C', '#8EE2A2',
+];
+const sunsetPixels = [
+  'WAAAAAAAAAAAAAAAAAAAAAAAAEAAAAAAAAVAAEAAAAAAAAAAAAAEAAAAEAEAAAAA',
+  'AAAAAAAAAAAAAAAAAFAEAAEEAEAAAAAAAAAFAAAAAAAAAAAAWAAAADEAAAAAAAAA',
+  'FAAAAAAAEAAAAAAAAWAAAEWEAAAEAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA',
+  'AAAAAAAAAAAAAAAAAAAAAAEAFAAAAAAAAAAAAAAAAAAAAAAAAAAAAEAAAAAAADAA',
+  'AAAAAAAAAAAAAAAAAAAAAAAAAAAEAAAAAAAAAAFAAAAAAAEDAAADEWEAAAAAAAAA',
+  'BBBBBBBBBBEBBBBBBBBBBBBVBBBBBBBBBBBBBBBBFBBBBBBBBBBBBEBBBBBBBBBB',
+  'BBBBBBBBBEWEBBBBBBEBBBBBBBBBBBBBBBBBBBBBBBBBBBBDBBBBBBBBBBBBBBBB',
+  'BBBBBBBBBBEBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBEBB',
+  'BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBWBBBBBBBBBBBBBBBEBBBBBBBBBBBBBBBBB',
+  'VCCCCCCCCCCCCCCCCCCCCCCCCCECCCCCCCCCCCCCCCCCCCCCCCCCCCDCCECCCCCC',
+  'CCCCCCCCCCCCCCCCCCCCCCCCCEWECCCCCCDCCCCCCECCCCCCCCCCCCCVCCCCCCCC',
+  'CCCCGGGGGCCCCCCCCCCCCDCCCCECCCCCCCCCCCCCCECCCCCCCCCCCCCCCCCCCCCC',
+  'CCCHHHHHHHHHHGGGCCCECCCWCCCCCCCCCCCCCCCCCCCCHHHHCCCCCCCCCCCCCCVC',
+  'HHDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDHDDDDDDDDGGGGGGGGGDDDDD',
+  'DDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDHHHHHHHHHHHHHH',
+  'DDHHHHHHHHHHHHHDDDDDDDHHHHHDDDDDDDDDDDDDDDDDDDDHHHHDDDDDDDDDDDDD',
+  'DDDDDDDDDDDDDDDHHHHHHHHHHPPHPPIHHDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDD',
+  'IIIIIIIIIIIIIIIPPIPPIHHHEEEPEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEE',
+  'EEEEEEEEEEEEEEEEEPEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEHHH',
+  'EEEEEEEEEEIIIIIIIIEEPPEPPEEEEEEEEKKKKKKKEEEEEEEEEEEEEIIIIIIIIIII',
+  'EEEEEEEIIEEEEEEEEEEEEEPEEEEEEEEKLLLLLLLLLKEEEEEEEEIIIIEEEEEEEEFN',
+  'HHHHHHHHHHHHGHHHHHHHHHHHHHHHHHKLLLLLLLLLLLKFIIIIIIIIIIIIHHFFFFNN',
+  'FFFFFFFFQFFNNGFFFFFFFFFFHHHHHKLLLLLLLLLLLLLKFFFFFFFFFFFFFFFFFNNN',
+  'MFFFFFFNQFNNNNGMIIIIIIIIIIIIKLLLLLLLLLLLLLLLKFFFFFFFFFFFFHHFNNNN',
+  'CMMIINNNQNNNNNGGMIIIIIIIIIIILLLLLLLLLLLLLLLLLFFFFFFFFFFFFFFFNNNN',
+  'CCMMNNQQQQQNNNNGGMGGGGGGGGGKLLLLLLLLLLLLLJJJJJJJJGGMGGIIMFFNNNNC',
+  'CCCNNQNNQNEQNNNNGGMGGIIIIIIIIIILLLLLLLLLLLLLLKGGGGMMMMIMFFNNNPCC',
+  'CCCNNNQQQQQEENNNGGGMGGGGGJJJJJJJJJKKKKKKKKKKKKGGGMMMMNMFCNNNNPCC',
+  'CCCCNNQQQQQNNNNNNGGGMGGGGGGKKKKKKKKKKKKKKKKKKKGGMMMMNNECCCCNCPCC',
+  'OCCCCQQQQQQQNNNNNNGGGMHHHHMKKKKKKKKKKKKKKKKKKKHHMMMNEECCCCCPPPPP',
+  'OOOPCCCCQCCCCCEEENGGGGMHMMMMMKKKKKKKKKIIIIIIIIIMMMNEFCCCCCPCCPCC',
+  'OOOPCCQQQQQCCCCEEENGGGGMMMMMMMIKKKKKKKKKKKMMKKMMMEENCCCCCQCPPPPP',
+  'OOOPOQQQQQQQCCCCCCCNNNNNNNMMMMMKKKKKKKKMMMMMMMMMNNNCCCCCCQCPPPPP',
+  'QOPPPQQQQQQQPCPCPCCCNNNNNNNMMMMMJJJJJJMMMMMMMMMNNCPCCCCCOQPPPPPP',
+  'QPOPPPOQQQOCPCPCPCCCCCNNNNNNNMMMMMKMMMMMMMMNNNNCCCPCCCOOQQQOPPOO',
+  'QPPPPQQQQQQQPOPCPOCCCCCNNNNNNNMMMMMMMMMMMNNNNCCCCCPCOCOQOQOQPPPP',
+  'QQPPPQQQQQQQPPPPPPOOOCCCCCCCNNNNNNNMMMMNNNNCCCCCOPPPOOOQQQQQPPPP',
+  'QPQPPQQQQQQQPOPOPOPOOOOCCCCCCONNNNNNONONNCCOCCCOPOPOPOPQQQQQPPPQ',
+  'QQQPQPQQQQQPQPPPPPOOOOOOOOOOCOCOONONONOCOOOOOOOOOPPPOOQQQQQQQPPQ',
+  'QQQPQQQQQQQQQPPPPPOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOPPPPOPOPQPPPPPQ',
+  'QQQQQQQQQQQQQQPPPPPOOOIIIIIJJJJJJJJLKKKKKKJJJOOOPPPPPPPQQQQQPPQQ',
+  'QQQQQQQQQQQQQQPOPOEEEJJJJIIFFJJJJJKKLKKKJJJJJHJJOOPOPOQQQQQQQQPQ',
+  'QQQPQPQQQQQPPQPPPPPHHHHHHHHHHHIIJJJJJLLLKKKKJJHOPPPPPPPQQQQQPPQQ',
+  'QQQQQQQQQQQQQQQPPPPPHHHIHHHHHHHJJJKLLJJHHHHHHHHPHHPHPPPPQQQPPQQQ',
+  'QQQQQQQQQQQQQQPQPOGGGGIIGGEJJKKKKKLLJJJJJJJGHGGGGGPPPPQQQQQQQQQQ',
+  'QQQQQQQQQQQQQQQPPPPCCCCIGGGGGCCCJJJLLKKKKJGGGPPPPQPPPPQQQQQQQPPQ',
+  'QQQQPQQQQQQQQQQPPPPPPPFFFFIIFJJJJJJJLLKKKJJPPPPPPQPPPPQQQQQQQQQQ',
+  'QQQQQQQQQQQQQQQQPPPPPPPPFFFFIIEHKKKKLLKKHHHHHFFHHQPPOQPOQQQPQQQQ',
+  'QQQQQQQQQQQQQQPPFFFFFFFEEIIHHHKKKKKKLLHHHHHHHHHEQQQPPPQQQQQQQQQQ',
+  'QQQQQQQQQQQQQQQQPFFFFEEEEEEFFEEEEHHKLLHEEEEEFEEQPQPQPQQQQQQQQQQQ',
+  'QQQQQQQQQQQQQQQQQEEEEEEEEEFFEEIILHHHHHFEEEEFFEEEQQQEQQQQQQQQQQQQ',
+  'QQQQQQQQQQQQQQQQPDDPDDQDDFDDDDDIIIHHHDDDDDDFFFFFQQQPPDPQQQQQQQQQ',
+  'QQQQQQQQQQQQQQQPPPDPDDQDDDFFDDDDIIIHHHHHHHHHDDDQQQQQPQQQQQQQQQQQ',
+  'QQQQQQQQQQQQQQQQQEDPDDQDDDEEEFFCCCDDEIIIDDDDQDDDPQPPQQQQQQQQQQQQ',
+  'QQQQQQQQQQQQQQQQQEPPPQQQCCCCFFCCCCIIIIEEEECCQCCQQQQQQQQQQQQQQQQQ',
+  'QQQQQQQQQQQQQQQQQPCPQPQCQFFCCCCEEIIIEEECCCCCQCQQQQQQQQQQQQQQQQQQ',
+  'QQQQQQQFHQQQQQQQQQQQPQQQCCCCCCCCCIICCCCCCCCQQQOQQQQQQQQQQQQQQQQQ',
+  'QQQQQQQOPQQQQQHPQQQQQQQQOOBFFFFFBBBIIBBBEEQOQOQOQQQPQQQQOQQQQPQQ',
+  'QQQQQQQQQQQPQQPQQPQQQQQQQQOOBBBBBIIBBBBBBOOQQQQQQFQQQQQQQQQQQQFQ',
+  'QQQQQQQQQQQQQQQQOQQQQOOQQQOOOEEEEEEIIIEOOOOQQQQOQQQQPQQQQQQQQQQQ',
+  'EQQQQQHQQQPQPHQQQQQPQQQQQQQOOOOOEIIIOOOOOOQQQQQQQQQQQQQOQQQQQQQQ',
+  'QQQQPQQQQOQQQPQQQQQQPQQQQQQQQQOOOOOOOOOOOQQQQQQQQQQQQQQQQQFPPQQQ',
+  'QOQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQOOOQQQQQQQQQQQQQQQPQQEPQQQQQ',
+  'QQQOQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQ',
+];
+// The grid holds the image at its native resolution. Zoom and grid lines are display-only.
+const white = '#FFFFFF';
 
-        // Predefiniowana paleta kolorów
-        const colorPalette = [
-            '#000000', '#FFFFFF', '#808080', '#C0C0C0',
-            '#FF0000', '#00FF00', '#0000FF', '#FFFF00',
-            '#FF00FF', '#00FFFF', '#800000', '#008000',
-            '#000080', '#808000', '#800080', '#008080',
-            '#FFA500', '#FFC0CB', '#A52A2A', '#DEB887',
-            '#667eea', '#764ba2', '#f093fb', '#4facfe'
-        ];
+function blank(size) {
+  return Array.from({ length: size }, () => Array(size).fill(white));
+}
 
-        function initCanvas() {
-            gridSize = parseInt(gridSizeSelect.value);
-            pixelSize = parseInt(pixelSizeSelect.value);
-            canvas.width = gridSize * pixelSize;
-            canvas.height = gridSize * pixelSize;
-            
-            // Initialize grid with white
-            grid = Array(gridSize).fill().map(() => Array(gridSize).fill('#FFFFFF'));
-            drawGrid();
-        }
+function copyGrid(grid) {
+  return grid.map(row => row.slice());
+}
 
-        function drawGrid() {
-            ctx.clearRect(0, 0, canvas.width, canvas.height);
-            
-            for (let y = 0; y < gridSize; y++) {
-                for (let x = 0; x < gridSize; x++) {
-                    ctx.fillStyle = grid[y][x];
-                    ctx.fillRect(x * pixelSize, y * pixelSize, pixelSize, pixelSize);
-                    
-                    // Grid lines
-                    ctx.strokeStyle = '#f0f0f0';
-                    ctx.lineWidth = 0.5;
-                    ctx.strokeRect(x * pixelSize, y * pixelSize, pixelSize, pixelSize);
-                }
-            }
-        }
+function paint(canvas, grid, previous) {
+  const size = grid.length;
+  if (canvas.width !== size || canvas.height !== size) {
+    canvas.width = canvas.height = size;
+  }
+  const ctx = canvas.getContext('2d');
+  grid.forEach((row, y) => row.forEach((color, x) => {
+    if (previous?.[y][x] === color) return;
+    ctx.fillStyle = color;
+    ctx.fillRect(x, y, 1, 1);
+  }));
+}
 
-        function getPixelCoords(e) {
-            const rect = canvas.getBoundingClientRect();
-            const x = Math.floor((e.clientX - rect.left) / pixelSize);
-            const y = Math.floor((e.clientY - rect.top) / pixelSize);
-            return { x, y };
-        }
+function stamp(grid, x, y, color, width) {
+  const offset = Math.floor((width - 1) / 2);
+  for (let j = y - offset; j < y - offset + width; j++) {
+    for (let i = x - offset; i < x - offset + width; i++) {
+      if (grid[j] && i >= 0 && i < grid.length) grid[j][i] = color;
+    }
+  }
+}
 
-        function drawPixel(x, y, color) {
-            if (x >= 0 && x < gridSize && y >= 0 && y < gridSize) {
-                grid[y][x] = color;
-                ctx.fillStyle = color;
-                ctx.fillRect(x * pixelSize, y * pixelSize, pixelSize, pixelSize);
-                ctx.strokeStyle = '#f0f0f0';
-                ctx.lineWidth = 0.5;
-                ctx.strokeRect(x * pixelSize, y * pixelSize, pixelSize, pixelSize);
-            }
-        }
+// Bresenham also fills gaps between sparse pointer samples.
+function line(a, b, plot) {
+  let { x, y } = a;
+  const dx = Math.abs(b.x - x), dy = Math.abs(b.y - y);
+  const sx = x < b.x ? 1 : -1, sy = y < b.y ? 1 : -1;
+  let error = dx - dy;
+  while (true) {
+    plot(x, y);
+    if (x === b.x && y === b.y) return;
+    const twice = 2 * error;
+    if (twice > -dy) { error -= dy; x += sx; }
+    if (twice < dx) { error += dx; y += sy; }
+  }
+}
 
-        // Bresenham's line algorithm
-        function drawLine(x0, y0, x1, y1, color) {
-            const dx = Math.abs(x1 - x0);
-            const dy = Math.abs(y1 - y0);
-            const sx = x0 < x1 ? 1 : -1;
-            const sy = y0 < y1 ? 1 : -1;
-            let err = dx - dy;
+function rectangle(a, b, plot) {
+  const c = { x: a.x, y: b.y }, d = { x: b.x, y: a.y };
+  line(a, c, plot);
+  line(c, b, plot);
+  line(b, d, plot);
+  line(d, a, plot);
+}
 
-            while (true) {
-                drawPixel(x0, y0, color);
+function circle(a, b, plot) {
+  let x = Math.round(Math.hypot(b.x - a.x, b.y - a.y)), y = 0;
+  let error = 1 - x;
+  while (x >= y) {
+    for (const i of [-1, 1]) {
+      for (const j of [-1, 1]) {
+        plot(a.x + i * x, a.y + j * y);
+        plot(a.x + i * y, a.y + j * x);
+      }
+    }
+    y++;
+    if (error < 0) error += 2 * y + 1;
+    else { x--; error += 2 * (y - x) + 1; }
+  }
+}
 
-                if (x0 === x1 && y0 === y1) break;
-                const e2 = 2 * err;
-                if (e2 > -dy) {
-                    err -= dy;
-                    x0 += sx;
-                }
-                if (e2 < dx) {
-                    err += dx;
-                    y0 += sy;
-                }
-            }
-        }
+function fill(grid, start, color) {
+  const target = grid[start.y][start.x];
+  if (target === color) return;
+  const stack = [[start.x, start.y]];
+  while (stack.length) {
+    const [x, y] = stack.pop();
+    if (grid[y]?.[x] !== target) continue;
+    grid[y][x] = color;
+    stack.push([x + 1, y], [x - 1, y], [x, y + 1], [x, y - 1]);
+  }
+}
 
-        function drawRectangle(x0, y0, x1, y1, color) {
-            const minX = Math.min(x0, x1);
-            const maxX = Math.max(x0, x1);
-            const minY = Math.min(y0, y1);
-            const maxY = Math.max(y0, y1);
+const shapes = { line, rectangle, circle };
 
-            // Draw outline only
-            for (let x = minX; x <= maxX; x++) {
-                drawPixel(x, minY, color); // Top edge
-                drawPixel(x, maxY, color); // Bottom edge
-            }
-            for (let y = minY; y <= maxY; y++) {
-                drawPixel(minX, y, color); // Left edge
-                drawPixel(maxX, y, color); // Right edge
-            }
-        }
+function strokeTo(stroke, point) {
+  const { tool, before, color, width, start, last } = stroke;
+  if (tool === 'fill') {
+    fill(stroke.grid, start, color);
+    return;
+  }
+  const plot = (x, y) => stamp(stroke.grid, x, y, color, width);
+  if (shapes[tool]) {
+    stroke.grid = copyGrid(before);
+    shapes[tool](start, point, plot);
+  } else {
+    line(last, point, plot);
+  }
+  stroke.last = point;
+}
+'use strict';
 
-        function drawCircle(cx, cy, x1, y1, color) {
-            const radius = Math.round(Math.sqrt(Math.pow(x1 - cx, 2) + Math.pow(y1 - cy, 2)));
-            
-            // Midpoint circle algorithm
-            let x = radius;
-            let y = 0;
-            let err = 0;
+const $ = id => document.getElementById(id);
+const canvas = $('pixelCanvas');
+const stage = $('stage');
+const dialog = $('dialog');
+const icons = {
+  pencil: 'M4 16 17 3a2 2 0 0 1 3 0l1 1a2 2 0 0 1 0 3L8 20l-6 2zM15 5l4 4M4 16l4 4',
+  erase: 'm3 13 10-10a2 2 0 0 1 3 0l5 5a2 2 0 0 1 0 3L11 21H8l-5-5a2 2 0 0 1 0-3ZM8 8l8 8M10 21h12',
+  fill: 'm3 11 8-8 9 9-9 9a2 2 0 0 1-3 0l-6-6q-1-2 1-4ZM3 12h16M4 2l8 8M21 16q-4 5 0 6 4-1 0-6Z',
+  pick: 'm14 6 4-4a2.8 2.8 0 0 1 4 4l-4 4M11 5l8 8M12 7l-9 9v3l-1 3 3-1h3l9-9',
+  line: 'M5 19 19 5M3 17h4v4H3zM17 3h4v4h-4z',
+  rectangle: 'M4 4h16v16H4z',
+  circle: 'M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z',
+  hand: 'M7 12V5a1.6 1.6 0 1 1 3.2 0v5-7a1.6 1.6 0 1 1 3.2 0v7-6a1.6 1.6 0 1 1 3.2 0v7-4a1.6 1.6 0 1 1 3.2 0v8c0 8-10 10-14 3l-3.5-6c-1-2 1.5-3 3-1L7 13z',
+  trash: 'M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15M10 10v7m4-7v7',
+  keyboard: 'M2 5h20v14H2zM6 9h.1m3.9 0h.1m3.9 0h.1m3.9 0h.1M6 12h.1m3.9 0h.1m3.9 0h.1m3.9 0h.1M8 16h8',
+  plus: 'M5 12h14M12 5v14', minus: 'M5 12h14', close: 'M6 6l12 12M6 18 18 6',
+  gallery: 'M3 4h18v16H3zM3 16l5-5 5 5 3-3 5 5M17 9a1.5 1.5 0 1 1-3 0 1.5 1.5 0 0 1 3 0Z',
+  save: 'M4 3h12l5 5v13H3V3zM8 3v6h8V3M7 21v-7h10v7',
+  download: 'M12 3v12M7 10l5 5 5-5M4 15v5h16v-5',
+  undo: 'M9 5 3 11l6 6M3 11h11a6 6 0 0 1 6 6v2',
+  redo: 'M15 5l6 6-6 6m6-6H10a6 6 0 0 0-6 6v2',
+  grid: 'M3 3h18v18H3zM9 3v18M15 3v18M3 9h18M3 15h18',
+  fit: 'M3 8V3h5m8 0h5v5M3 16v5h5m8 0h5v-5M8 8h8v8H8z',
+  expand: 'M14 4h6v6m0-6-7 7M4 14v6h6m-6 0 7-7',
+  canvas: 'M4 7V4h3m10 0h3v3m0 10v3h-3M7 20H4v-3M4 11v2m16-2v2M11 4h2m-2 16h2',
+  mouse: 'M5 9a7 7 0 0 1 14 0v6a7 7 0 0 1-14 0zM5 10h14m-7-8v8m4-5v2'
+};
 
-            while (x >= y) {
-                drawPixel(cx + x, cy + y, color);
-                drawPixel(cx + y, cy + x, color);
-                drawPixel(cx - y, cy + x, color);
-                drawPixel(cx - x, cy + y, color);
-                drawPixel(cx - x, cy - y, color);
-                drawPixel(cx - y, cy - x, color);
-                drawPixel(cx + y, cy - x, color);
-                drawPixel(cx + x, cy - y, color);
+const tools = [
+  ['draw', 'Pencil', 'B'], ['erase', 'Eraser', 'E'], ['fill', 'Fill', 'F'],
+  ['pick', 'Eyedropper', 'I'], ['line', 'Line', 'L'], ['rectangle', 'Rectangle', 'R'],
+  ['circle', 'Circle', 'C'], ['hand', 'Pan', 'H']
+];
+const colorContext = document.createElement('canvas').getContext('2d');
+const palettes = {
+  Studio: [
+    '#FFFFFF', '#D6D8E1', '#969AAC', '#616578', '#333647', '#121320',
+    '#FFC2CB', '#FF728B', '#F94568', '#EA284B', '#AF2454', '#742857',
+    '#FFF193', '#FFD257', '#FFAC43', '#FF804D', '#F25132', '#B64028',
+    '#CAFC88', '#83E660', '#3CCF88', '#32E0C0', '#0AB5A0', '#147A77',
+    '#91DDFF', '#4FA4FF', '#5556E8', '#AE8CFF', '#D963F7', '#FF81CC'
+  ],
+  'Sunset Lake': sunsetColors,
+  Pastel: Array.from({ length: 30 }, (_, i) => {
+    colorContext.fillStyle = 'hsl(' + (i % 6 * 55) + ', 76%, ' + (92 - Math.floor(i / 6) * 7) + '%)';
+    return colorContext.fillStyle.toUpperCase();
+  }),
+  Grayscale: Array.from({ length: 30 }, (_, i) =>
+    '#' + Math.round(255 * (29 - i) / 29).toString(16).padStart(2, '0').repeat(3).toUpperCase())
+};
+const landscape = {
+  name: 'Sunset Lake',
+  grid: sunsetPixels.map(row => Array.from(row, code => sunsetColors[code.charCodeAt(0) - 65]))
+};
+const undoStack = [], redoStack = [];
+const saved = new WeakSet([landscape]);
+const recent = [];
+let artwork = landscape;
+let tool = 'draw', previousTool = 'draw', color = '#AE8CFF';
+let stroke = null;
+let zoom = 1;
+let messageTimer;
 
-                if (err <= 0) {
-                    y += 1;
-                    err += 2 * y + 1;
-                }
-                if (err > 0) {
-                    x -= 1;
-                    err -= 2 * x + 1;
-                }
-            }
-        }
+function notify(text) {
+  clearTimeout(messageTimer);
+  $('message').textContent = text;
+  $('message').hidden = false;
+  messageTimer = setTimeout(() => { $('message').hidden = true; }, 2700);
+}
 
-        function floodFill(startX, startY, targetColor, fillColor) {
-            if (targetColor === fillColor) return;
-            
-            const stack = [[startX, startY]];
-            
-            while (stack.length > 0) {
-                const [x, y] = stack.pop();
-                
-                if (x < 0 || x >= gridSize || y < 0 || y >= gridSize) continue;
-                if (grid[y][x] !== targetColor) continue;
-                
-                grid[y][x] = fillColor;
-                
-                stack.push([x + 1, y], [x - 1, y], [x, y + 1], [x, y - 1]);
-            }
-            
-            drawGrid();
-        }
+function selectTool(next) {
+  if (stroke) return;
+  if (next === 'pick' && tool !== 'pick') previousTool = tool;
+  tool = next;
+  $('cursor').hidden = true;
+  $('mobileTool').textContent = $('toolName').textContent = tools.find(item => item[0] === tool)[1];
+  $('board').style.cursor = tool === 'hand' ? 'grab' : 'crosshair';
+  $('brush').disabled = ['fill', 'pick', 'hand'].includes(tool);
+  $('pick').setAttribute('aria-pressed', tool === 'pick');
+  document.querySelectorAll('[data-tool]').forEach(button => {
+    button.setAttribute('aria-pressed', button.dataset.tool === tool);
+  });
+}
 
-        function handleCanvasInteraction(e) {
-            const { x, y } = getPixelCoords(e);
-            
-            if (currentTool === 'draw') {
-                drawPixel(x, y, currentColor);
-            } else if (currentTool === 'erase') {
-                drawPixel(x, y, '#FFFFFF');
-            } else if (currentTool === 'fill' && e.type === 'mousedown') {
-                const targetColor = grid[y][x];
-                floodFill(x, y, targetColor, currentColor);
-            }
-        }
+function setupTools() {
+  for (const [id, label, key] of tools) {
+    if (id === 'line' || id === 'hand') {
+      const separator = document.createElement('span');
+      separator.className = 'divider';
+      $('tools').append(separator);
+    }
+    const button = document.createElement('button');
+    button.dataset.tool = id;
+    button.title = label + ' (' + key + ')';
+    button.setAttribute('aria-label', label);
+    button.dataset.icon = id === 'draw' ? 'pencil' : id;
+    button.onclick = () => selectTool(id);
+    $('tools').append(button);
+  }
+  document.querySelectorAll('[data-icon]').forEach(item => {
+    const path = icons[item.dataset.icon];
+    item.innerHTML = '<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" ' +
+      'stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="' + path + '"/></svg>';
+  });
+  selectTool(tool);
+}
 
-        function saveTemporaryGrid() {
-            tempGrid = grid.map(row => [...row]);
-        }
+function setColor(next) {
+  color = next.toUpperCase();
+  $('colorPicker').value = color;
+  $('colorPicker').parentElement.style.backgroundColor = color;
+  $('hex').value = color.slice(1);
+  document.querySelectorAll('.swatch').forEach(button => {
+    button.setAttribute('aria-pressed', button.dataset.color === color);
+  });
+}
 
-        function restoreTemporaryGrid() {
-            grid = tempGrid.map(row => [...row]);
-            drawGrid();
-        }
+function swatch(value) {
+  const button = document.createElement('button');
+  button.className = 'swatch';
+  button.dataset.color = value;
+  button.style.setProperty('--swatch', value);
+  button.title = value;
+  button.setAttribute('aria-label', value);
+  button.onclick = () => setColor(value);
+  return button;
+}
 
-        canvas.addEventListener('mousedown', (e) => {
-            const { x, y } = getPixelCoords(e);
-            isDrawing = true;
-            
-            if (currentTool === 'line' || currentTool === 'rectangle' || currentTool === 'circle') {
-                isShapeMode = true;
-                startX = x;
-                startY = y;
-                saveTemporaryGrid();
-            } else {
-                handleCanvasInteraction(e);
-            }
-        });
+function renderColors() {
+  $('colorPalette').replaceChildren(...palettes[$('palette').value].map(swatch));
+  const source = recent.length ? recent : [...new Set(artwork.grid.flat())];
+  document.querySelector('.recent h3').textContent = recent.length ? 'Recent colors' : 'From artwork';
+  const slots = Array.from({ length: 6 }, (_, index) => {
+    const value = source.length > 6 ? source[Math.round(index * (source.length - 1) / 5)] : source[index];
+    if (value) return swatch(value);
+    const empty = document.createElement('span');
+    empty.className = 'empty';
+    return empty;
+  });
+  $('recentColors').replaceChildren(...slots);
+  setColor(color);
+}
 
-        canvas.addEventListener('mousemove', (e) => {
-            if (!isDrawing) return;
-            
-            const { x, y } = getPixelCoords(e);
-            
-            if (isShapeMode) {
-                restoreTemporaryGrid();
-                
-                if (currentTool === 'line') {
-                    drawLine(startX, startY, x, y, currentColor);
-                } else if (currentTool === 'rectangle') {
-                    drawRectangle(startX, startY, x, y, currentColor);
-                } else if (currentTool === 'circle') {
-                    drawCircle(startX, startY, x, y, currentColor);
-                }
-            } else if (currentTool !== 'fill') {
-                handleCanvasInteraction(e);
-            }
-        });
+function rememberColor(value) {
+  const index = recent.indexOf(value);
+  if (index >= 0) recent.splice(index, 1);
+  recent.unshift(value);
+  recent.length = Math.min(recent.length, 6);
+  renderColors();
+}
 
-        canvas.addEventListener('mouseup', () => {
-            isDrawing = false;
-            isShapeMode = false;
-        });
+$('palette').onchange = renderColors;
+$('pick').onclick = () => selectTool('pick');
+$('colorPicker').oninput = e => setColor(e.target.value);
+$('hex').onchange = e => {
+  let hex = e.target.value.trim().replace(/^#/, '');
+  if (hex.length === 3) hex = hex.replace(/./g, '$&$&');
+  if (/^[0-9a-f]{6}$/i.test(hex)) setColor('#' + hex);
+  else { setColor(color); notify('Enter a 3 or 6 digit hex color.'); }
+};
+$('hex').onkeydown = e => { if (e.key === 'Enter') e.target.blur(); };
 
-        canvas.addEventListener('mouseleave', () => {
-            isDrawing = false;
-            isShapeMode = false;
-        });
+// The stroke grid changes in place. Keep a snapshot to repaint only changed cells.
+let displayed = [];
+function render(grid) {
+  paint(canvas, grid, displayed.length === grid.length ? displayed : null);
+  displayed = copyGrid(grid);
+  const preview = $('preview');
+  if (preview.width !== canvas.width || preview.height !== canvas.height) {
+    preview.width = preview.height = canvas.width;
+  }
+  preview.getContext('2d').drawImage(canvas, 0, 0);
+}
 
-        // Right click as eraser
-        canvas.addEventListener('contextmenu', (e) => {
-            e.preventDefault();
-            const { x, y } = getPixelCoords(e);
-            drawPixel(x, y, '#FFFFFF');
-        });
+function layout() {
+  const size = artwork.grid.length;
+  const padding = parseFloat(getComputedStyle(stage).paddingLeft);
+  const available = Math.min(stage.clientWidth, stage.clientHeight) - padding * 2;
+  const fit = Math.max(1, Math.floor(available / size));
+  const cell = Math.max(1, Math.round(fit * zoom));
+  $('board').style.width = $('board').style.height = cell * size + 'px';
+  $('board').style.setProperty('--cell', cell + 'px');
+  $('zoom').textContent = Math.round(zoom * 100) + '%';
+  $('smaller').disabled = zoom <= 0.5;
+  $('larger').disabled = zoom >= 4;
+  $('cursor').hidden = true;
+}
 
-        // Color picker
-        colorPicker.addEventListener('input', (e) => {
-            currentColor = e.target.value;
-            updateActiveColor();
-        });
+function setZoom(next) {
+  const before = $('board').getBoundingClientRect();
+  const bounds = stage.getBoundingClientRect();
+  const centerX = bounds.left + stage.clientWidth / 2;
+  const centerY = bounds.top + stage.clientHeight / 2;
+  zoom = Math.max(.5, Math.min(4, next));
+  layout();
+  const after = $('board').getBoundingClientRect();
+  stage.scrollLeft += after.left + (centerX - before.left) * after.width / before.width - centerX;
+  stage.scrollTop += after.top + (centerY - before.top) * after.height / before.height - centerY;
+}
 
-        // Tool buttons
-        document.querySelectorAll('.tool-btn').forEach(btn => {
-            btn.addEventListener('click', () => {
-                document.querySelectorAll('.tool-btn').forEach(b => b.classList.remove('active'));
-                btn.classList.add('active');
-                currentTool = btn.dataset.tool;
-            });
-        });
+function show(next) {
+  const resized = next.grid.length !== artwork.grid.length;
+  artwork = next;
+  if (resized) zoom = 1;
+  $('projectName').textContent = artwork.name;
+  $('dimensions').textContent = artwork.grid.length + ' × ' + artwork.grid.length + ' px';
+  $('undo').disabled = !undoStack.length;
+  $('redo').disabled = !redoStack.length;
+  render(artwork.grid);
+  if (!recent.length) renderColors();
+  layout();
+}
 
-        // Grid size change
-        gridSizeSelect.addEventListener('change', initCanvas);
-        pixelSizeSelect.addEventListener('change', initCanvas);
+function commit(next) {
+  undoStack.push(artwork);
+  if (undoStack.length > 60) undoStack.shift();
+  redoStack.length = 0;
+  show(next);
+}
 
-        // Create color palette
-        function createColorPalette() {
-            const paletteDiv = document.getElementById('colorPalette');
-            colorPalette.forEach(color => {
-                const swatch = document.createElement('div');
-                swatch.className = 'color-swatch';
-                swatch.style.backgroundColor = color;
-                swatch.addEventListener('click', () => {
-                    currentColor = color;
-                    colorPicker.value = color;
-                    updateActiveColor();
-                });
-                paletteDiv.appendChild(swatch);
-            });
-        }
+function step(from, to) {
+  if (stroke || !from.length) return;
+  to.push(artwork);
+  show(from.pop());
+}
 
-        function updateActiveColor() {
-            document.querySelectorAll('.color-swatch').forEach(swatch => {
-                if (swatch.style.backgroundColor === currentColor || 
-                    rgbToHex(swatch.style.backgroundColor) === currentColor) {
-                    swatch.classList.add('active');
-                } else {
-                    swatch.classList.remove('active');
-                }
-            });
-        }
+$('undo').onclick = () => step(undoStack, redoStack);
+$('redo').onclick = () => step(redoStack, undoStack);
+$('smaller').onclick = () => setZoom(zoom - .25);
+$('larger').onclick = () => setZoom(zoom + .25);
+$('fit').onclick = $('zoom').onclick = () => setZoom(1);
+$('grid').onclick = () => {
+  $('lines').hidden = !$('lines').hidden;
+  $('grid').setAttribute('aria-pressed', !$('lines').hidden);
+};
+new ResizeObserver(layout).observe(stage);
 
-        function rgbToHex(rgb) {
-            const result = rgb.match(/\d+/g);
-            if (!result) return rgb;
-            return '#' + result.map(x => {
-                const hex = parseInt(x).toString(16);
-                return hex.length === 1 ? '0' + hex : hex;
-            }).join('');
-        }
+function position(e) {
+  const r = canvas.getBoundingClientRect();
+  const count = artwork.grid.length;
+  return {
+    x: Math.floor((e.clientX - r.left) * count / r.width),
+    y: Math.floor((e.clientY - r.top) * count / r.height)
+  };
+}
 
-        function clearCanvas() {
-            if (confirm('CLEAR ENTIRE CANVAS?')) {
-                grid = Array(gridSize).fill().map(() => Array(gridSize).fill('#FFFFFF'));
-                drawGrid();
-            }
-        }
+function inside({ x, y }) {
+  return x >= 0 && y >= 0 && x < artwork.grid.length && y < artwork.grid.length;
+}
 
-        function downloadImage() {
-            // Create a temporary canvas without grid lines
-            const tempCanvas = document.createElement('canvas');
-            tempCanvas.width = gridSize * pixelSize;
-            tempCanvas.height = gridSize * pixelSize;
-            const tempCtx = tempCanvas.getContext('2d');
-            
-            for (let y = 0; y < gridSize; y++) {
-                for (let x = 0; x < gridSize; x++) {
-                    tempCtx.fillStyle = grid[y][x];
-                    tempCtx.fillRect(x * pixelSize, y * pixelSize, pixelSize, pixelSize);
-                }
-            }
-            
-            const link = document.createElement('a');
-            link.download = `pixel-art-${Date.now()}.png`;
-            link.href = tempCanvas.toDataURL();
-            link.click();
-        }
+function hover(point) {
+  const valid = inside(point);
+  $('coords').textContent = valid ? 'X ' + point.x + '  Y ' + point.y : '';
+  const cursor = $('cursor');
+  cursor.hidden = !valid || tool === 'hand';
+  if (cursor.hidden) return;
+  const width = stroke?.width ?? ($('brush').disabled ? 1 : Number($('brush').value));
+  const offset = Math.floor((width - 1) / 2);
+  const count = artwork.grid.length;
+  const left = Math.max(0, point.x - offset), top = Math.max(0, point.y - offset);
+  const pct = n => 100 * n / count + '%';
+  cursor.style.left = pct(left);
+  cursor.style.top = pct(top);
+  cursor.style.width = pct(Math.min(count, point.x - offset + width) - left);
+  cursor.style.height = pct(Math.min(count, point.y - offset + width) - top);
+}
 
-        function saveToGallery() {
-            const artwork = {
-                grid: grid,
-                gridSize: gridSize,
-                timestamp: Date.now()
-            };
-            
-            let gallery = JSON.parse(localStorage.getItem('pixelArtGallery') || '[]');
-            gallery.push(artwork);
-            localStorage.setItem('pixelArtGallery', JSON.stringify(gallery));
-            
-            alert('[OK] SAVED TO GALLERY!');
-        }
+canvas.addEventListener('contextmenu', e => e.preventDefault());
+canvas.addEventListener('pointerdown', e => {
+  if (stroke || !e.isPrimary || (e.button !== 0 && e.button !== 2)) return;
+  const point = position(e);
+  if (!inside(point)) return;
+  e.preventDefault();
+  const active = e.button === 2 ? 'erase' : tool;
+  if (active === 'pick') {
+    setColor(artwork.grid[point.y][point.x]);
+    selectTool(previousTool === 'erase' || previousTool === 'hand' ? 'draw' : previousTool);
+    return;
+  }
+  // Only hardware events have an active pointer that the browser can capture.
+  if (e.isTrusted) canvas.setPointerCapture(e.pointerId);
+  stroke = { id: e.pointerId, tool: active };
+  if (active === 'hand') {
+    stroke.left = stage.scrollLeft + e.clientX;
+    stroke.top = stage.scrollTop + e.clientY;
+    $('board').style.cursor = 'grabbing';
+    return;
+  }
+  Object.assign(stroke, {
+    before: artwork.grid, grid: copyGrid(artwork.grid), start: point, last: point,
+    color: active === 'erase' ? white : color, width: Number($('brush').value)
+  });
+  strokeTo(stroke, point);
+  render(stroke.grid);
+});
 
-        // Initialize
-        createColorPalette();
-        initCanvas();
-        updateActiveColor();
-    </script>
+function move(e) {
+  const point = position(e);
+  if (e.pointerType === 'mouse') hover(point);
+  if (!stroke || e.pointerId !== stroke.id || stroke.tool === 'fill') return;
+  if (stroke.tool === 'hand') {
+    stage.scrollLeft = stroke.left - e.clientX;
+    stage.scrollTop = stroke.top - e.clientY;
+    return;
+  }
+  if (point.x === stroke.last?.x && point.y === stroke.last.y) return;
+  // Finish at the boundary, but never bridge a trip outside the canvas.
+  if (!inside(point) && !stroke.last) return;
+  if (!stroke.last) stroke.last = point;
+  strokeTo(stroke, point);
+  if (!inside(point) && !shapes[stroke.tool]) stroke.last = null;
+  render(stroke.grid);
+}
+
+function finish(cancel = false) {
+  if (!stroke) return;
+  const done = stroke;
+  stroke = null;
+  if (canvas.hasPointerCapture(done.id)) canvas.releasePointerCapture(done.id);
+  if (done.tool === 'hand') {
+    $('board').style.cursor = 'grab';
+    return;
+  }
+  const changed = done.grid.some((row, y) => row.some((value, x) => value !== done.before[y][x]));
+  if (cancel || !changed) { render(artwork.grid); return; }
+  commit({ ...artwork, grid: done.grid });
+  if (done.tool !== 'erase') rememberColor(done.color);
+}
+
+canvas.addEventListener('pointermove', move);
+canvas.addEventListener('pointerup', e => {
+  if (e.pointerId !== stroke?.id) return;
+  move(e);
+  finish();
+});
+canvas.addEventListener('pointerleave', () => { $('cursor').hidden = true; $('coords').textContent = ''; });
+for (const name of ['pointercancel', 'lostpointercapture']) {
+  canvas.addEventListener(name, e => { if (e.pointerId === stroke?.id) finish(true); });
+}
+window.addEventListener('blur', () => finish(true));
+
+// Dialog contents are fixed markup. User names and saved drawings are inserted via DOM properties.
+function openDialog(title, html, action, submit) {
+  if (stroke) finish(true);
+  $('dialogTitle').textContent = title;
+  $('content').innerHTML = html;
+  $('confirm').parentElement.hidden = !action;
+  $('confirm').textContent = action || '';
+  $('form').onsubmit = e => {
+    e.preventDefault();
+    if (submit && submit() !== false) dialog.close();
+  };
+  dialog.showModal();
+}
+$('close').onclick = $('cancel').onclick = () => dialog.close();
+
+function nameDialog(create) {
+  const nameField = '<label>Artwork name<input id="name" class="field" maxlength="60" required></label>';
+  const gridField = '<label>Grid size<select id="gridSize">' +
+    [16, 32, 48, 64].map(size => '<option value="' + size + '">' + size + ' × ' + size + ' px</option>').join('') +
+    '</select></label>';
+  openDialog(create ? 'New canvas' : 'Rename artwork', nameField + (create ? gridField : ''),
+    create ? 'Create canvas' : 'Rename', () => {
+      const name = $('name').value.trim() || 'Untitled';
+      if (create) {
+        commit({ name, grid: blank(Number($('gridSize').value)) });
+        selectTool('draw');
+        setZoom(1);
+      } else if (name !== artwork.name) commit({ ...artwork, name });
+    });
+  if (create) $('gridSize').value = '32';
+  $('name').value = create ? 'Untitled' : artwork.name;
+  $('name').focus();
+  $('name').select();
+}
+
+$('new').onclick = () => nameDialog(true);
+$('rename').onclick = () => nameDialog(false);
+$('clear').onclick = () => {
+  openDialog('Clear canvas?', '<p>All pixels will turn white. You can undo this change.</p>',
+    'Clear canvas', () => commit({ ...artwork, grid: blank(artwork.grid.length) }));
+};
+
+function readGallery() {
+  const list = JSON.parse(localStorage.getItem('pixelArtGallery') || '[]');
+  if (!Array.isArray(list)) throw new Error('Invalid gallery');
+  return list;
+}
+
+function isDrawing(item) {
+  const grid = item?.grid;
+  return Array.isArray(grid) && grid.length > 0 && grid.length <= 128 &&
+    grid.every(row => Array.isArray(row) && row.length === grid.length &&
+      row.every(c => typeof c === 'string' && /^#[a-f0-9]{6}$/i.test(c)));
+}
+
+$('save').onclick = () => {
+  try {
+    const list = readGallery();
+    list.push({ ...artwork, gridSize: artwork.grid.length, timestamp: Date.now() });
+    localStorage.setItem('pixelArtGallery', JSON.stringify(list));
+    saved.add(artwork);
+    notify('Saved to this browser’s gallery');
+  } catch {
+    notify('Could not save in this browser. Export a PNG to keep your work.');
+  }
+};
+
+$('gallery').onclick = () => {
+  openDialog('Gallery', '<p id="galleryInfo">Saved in this browser · Select a drawing to open it.</p><div class="cards"></div>');
+  const cards = $('content').querySelector('.cards');
+  function addCard(item) {
+    const button = document.createElement('button');
+    button.type = 'button';
+    const thumbnail = document.createElement('canvas');
+    paint(thumbnail, item.grid);
+    const label = document.createElement('span');
+    label.textContent = item.name;
+    button.title = item.name;
+    button.append(thumbnail, label);
+    button.onclick = () => {
+      saved.add(item);
+      commit(item);
+      setZoom(1);
+      dialog.close();
+    };
+    cards.append(button);
+  }
+  try {
+    readGallery().filter(isDrawing).reverse().forEach((item, index) => {
+      const name = typeof item.name === 'string' && item.name ? item.name : 'Drawing ' + (index + 1);
+      addCard({ grid: item.grid, name });
+    });
+  } catch {
+    $('galleryInfo').textContent = 'Local gallery unavailable. Use Export PNG to keep a copy.';
+  }
+  addCard(landscape);
+};
+
+$('expand').onclick = () => {
+  openDialog(artwork.name, '<canvas class="full" id="largePreview"></canvas>');
+  paint($('largePreview'), artwork.grid);
+};
+
+$('export').onclick = () => {
+  const size = artwork.grid.length;
+  const options = [1, 2, 4, 6, 8, 10, 12, 16, 32].map(scale =>
+    '<option value="' + scale + '">' + scale + '×  ·  ' + size * scale + ' × ' + size * scale + ' px</option>');
+  openDialog('Export PNG', '<label>Image size<select id="pixelSize">' + options.join('') +
+    '</select></label><p>The grid and editor controls won’t appear in the PNG.</p>', 'Download PNG', () => {
+    const out = document.createElement('canvas');
+    out.width = out.height = size * Number($('pixelSize').value);
+    const ctx = out.getContext('2d');
+    ctx.imageSmoothingEnabled = false;
+    ctx.drawImage(canvas, 0, 0, out.width, out.height);
+    const link = document.createElement('a');
+    link.download = artwork.name.replace(/[^\p{L}\p{N}._ -]/gu, '_') + '.png';
+    link.href = out.toDataURL('image/png');
+    link.click();
+  });
+  $('pixelSize').value = '10';
+};
+
+$('help').onclick = () => {
+  const rows = tools.map(([, label, key]) => [label, key]).concat([
+    ['Undo / redo', 'Ctrl Z / Ctrl Shift Z'], ['Save to gallery', 'Ctrl S'],
+    ['Grid', 'G'], ['Zoom', '+ / −'], ['Fit to window', '0'], ['Quick erase', 'Right-click']
+  ]);
+  openDialog('Shortcuts', '<div class="shortcuts">' + rows.map(([label, key]) =>
+    '<span>' + label + '</span><kbd>' + key + '</kbd>').join('') + '</div>');
+};
+
+document.addEventListener('keydown', e => {
+  if (dialog.open || e.target.matches('input, select, textarea') || e.altKey) return;
+  if (stroke) {
+    if (e.key === 'Escape') finish(true);
+    return;
+  }
+  const key = e.key.toLowerCase();
+  if (e.ctrlKey || e.metaKey) {
+    const action = { s: 'save', z: e.shiftKey ? 'redo' : 'undo', y: 'redo' }[key];
+    if (action) { e.preventDefault(); $(action).click(); }
+    return;
+  }
+  const next = tools.find(item => item[2].toLowerCase() === key);
+  if (next) selectTool(next[0]);
+  const action = { g: 'grid', '+': 'larger', '=': 'larger', '-': 'smaller', '0': 'fit', '?': 'help' }[key];
+  if (action) $(action).click();
+});
+
+window.addEventListener('beforeunload', e => {
+  if (!saved.has(artwork)) {
+    e.preventDefault();
+    e.returnValue = true;
+  }
+});
+
+setupTools();
+show(landscape);
+</script>
 </body>
 </html>

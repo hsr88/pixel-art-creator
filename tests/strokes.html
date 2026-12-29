@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<title>Pixel Art Creator regression tests</title>
+<h1>Pixel Art Creator</h1>
+<pre id="results"></pre>
+<script>
+const results = document.querySelector('#results');
+let failures = 0;
+
+function check(condition, name) {
+  results.textContent += (condition ? 'PASS ' : 'FAIL ') + name + '\n';
+  if (!condition) failures++;
+}
+
+async function test(page) {
+  const iframe = document.createElement('iframe');
+  iframe.width = 1000;
+  iframe.height = 700;
+  const loaded = new Promise(resolve => { iframe.onload = resolve; });
+  iframe.src = '../' + page;
+  document.body.append(iframe);
+  await loaded;
+  const win = iframe.contentWindow;
+  const get = id => win.document.getElementById(id);
+  const c = get('pixelCanvas');
+  const ctx = c.getContext('2d');
+  const tool = id => win.document.querySelector('[data-tool="' + id + '"]').click();
+  const colored = (x, y) => ctx.getImageData(x, y, 1, 1).data[0] !== 255;
+  const row = y => Array.from({ length: 32 }, (_, x) => colored(x, y) ? 'X' : '.').join('');
+  function pointer(type, x, y, button = 0, pointerType = 'mouse') {
+    const rect = c.getBoundingClientRect();
+    c.dispatchEvent(new win.PointerEvent(type, {
+      pointerId: 1, isPrimary: true, pointerType, button, bubbles: true, cancelable: true,
+      buttons: type === 'pointerup' ? 0 : (button === 2 ? 2 : 1),
+      clientX: rect.left + (x + .5) * rect.width / c.width,
+      clientY: rect.top + (y + .5) * rect.height / c.height
+    }));
+  }
+  results.textContent += page + '\n';
+  get('new').click();
+  get('gridSize').value = '32';
+  get('confirm').click();
+
+  const full = '..' + 'X'.repeat(26) + '....';
+  const empty = '.'.repeat(32);
+  pointer('pointerdown', 2, 5);
+  pointer('pointermove', 27, 5);
+  pointer('pointerup', 27, 5);
+  check(row(5) === full, 'A single move paints all 26 cells');
+  tool('fill');
+  pointer('pointerdown', 27, 5, 2);
+  pointer('pointermove', 2, 5, 2);
+  pointer('pointerup', 2, 5, 2);
+  check(row(5) === empty && row(6) === empty, 'Right drag erases the entire stroke with Fill selected');
+  check(!c.dispatchEvent(new win.MouseEvent('contextmenu', { cancelable: true })), 'Canvas suppresses the context menu');
+  get('undo').click();
+  check(row(5) === full, 'One undo restores the entire line');
+  get('redo').click();
+  check(row(5) === empty, 'Redo erases it again');
+
+  tool('draw');
+  get('larger').click();
+  pointer('pointerdown', 0, 0, 0, 'touch');
+  pointer('pointerup', 31, 31, 0, 'touch');
+  check(Array.from({ length: 32 }, (_, i) => colored(i, i)).every(Boolean), 'Zoomed touch stroke includes both corners');
+  tool('rectangle');
+  pointer('pointerdown', 5, 5, 2);
+  pointer('pointerup', 5, 5, 2);
+  check(!colored(5, 5) && colored(4, 4) && colored(6, 6), 'Right click erases only one cell with Rectangle selected');
+  tool('erase');
+  pointer('pointerdown', 0, 0);
+  pointer('pointerup', 31, 31);
+  check(Array.from({ length: 32 }, (_, y) => row(y) === empty).every(Boolean), 'Eraser bridges sparse samples');
+  tool('draw');
+  pointer('pointerdown', 1, 2);
+  pointer('pointermove', 25, 2);
+  pointer('pointercancel', 25, 2);
+  check(row(2) === empty, 'Cancelled strokes roll back');
+  pointer('pointerdown', 2, 3);
+  pointer('pointermove', -1, 3);
+  pointer('pointermove', 29, 3);
+  pointer('pointerup', 29, 3);
+  check(row(3) === 'XXX' + '.'.repeat(26) + 'X..', 'Re-entry does not join across the canvas');
+  iframe.remove();
+}
+
+(async () => {
+  for (const page of ['index.html', 'pixel-art-creator.html']) {
+    try { await test(page); }
+    catch (error) { check(false, page + ': ' + error.message); }
+  }
+  results.textContent += failures ? failures + ' failures' : 'All tests passed';
+})();
+</script>
+</html>
