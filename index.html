@@ -1,76 +1,124 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Pixel Art Creator</title>
-    <link rel="stylesheet" href="style.css">
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#191920">
+  <title>Pixel Art Creator</title>
+  <link rel="stylesheet" href="style.css">
+  <script defer src="landscape.js"></script>
+  <script defer src="drawing.js"></script>
+  <script defer src="script.js"></script>
 </head>
 <body>
-    <div class="container">
-        <h1>PIXEL ART</h1>
-        <p class="subtitle">~ CREATE RETRO GRAPHICS ~</p>
+  <header>
+    <h1>
+      <svg class="logo" viewBox="0 0 16 16" aria-hidden="true" fill="currentColor">
+        <path d="M3 1h2v2H3zm8 0h2v2h-2zM5 3h6v2h3v2h2v5h-2v-2h-1v3H3v-3H2v2H0V7h2V5h3zM2 13h3v2H2zm9 0h3v2h-3z"/>
+        <path fill="#191920" d="M4 7h2v3H4zm6 0h2v3h-2z"/>
+      </svg>
+      <span>Pixel Art Creator</span>
+    </h1>
+    <button id="rename" title="Rename artwork"><span id="projectName"></span><i data-icon="pencil"></i></button>
+    <nav aria-label="File">
+      <button id="new" title="New canvas" aria-label="New canvas"><i data-icon="plus"></i><span>New</span></button>
+      <button id="gallery" title="Gallery" aria-label="Gallery"><i data-icon="gallery"></i><span>Gallery</span></button>
+      <button id="save" class="secondary" title="Save to gallery (Ctrl+S)" aria-label="Save to gallery"><i data-icon="save"></i><span>Save</span></button>
+      <button id="export" class="primary" title="Export PNG" aria-label="Export PNG"><i data-icon="download"></i><span>Export PNG</span></button>
+    </nav>
+  </header>
 
-        <div class="controls">
-            <div class="control-group">
-                <label>GRID SIZE</label>
-                <select id="gridSize">
-                    <option value="16">16 x 16</option>
-                    <option value="32" selected>32 x 32</option>
-                    <option value="48">48 x 48</option>
-                </select>
-            </div>
+  <main>
+    <aside class="rail" aria-label="Drawing tools">
+      <div id="tools" role="group" aria-label="Tools"></div>
+      <div class="rail-bottom">
+        <button id="clear" title="Clear canvas" aria-label="Clear canvas"><i data-icon="trash"></i></button>
+        <button id="help" title="Keyboard shortcuts (?)" aria-label="Keyboard shortcuts"><i data-icon="keyboard"></i></button>
+      </div>
+    </aside>
 
-            <div class="control-group">
-                <label>PIXEL SIZE</label>
-                <select id="pixelSize">
-                    <option value="6">TINY (6px)</option>
-                    <option value="8">SMALL (8px)</option>
-                    <option value="10" selected>MEDIUM (10px)</option>
-                    <option value="12">LARGE (12px)</option>
-                </select>
-            </div>
-
-            <div class="control-group">
-                <label>COLOR</label>
-                <input type="color" id="colorPicker" value="#667eea">
-            </div>
-
-            <div class="control-group">
-                <label>TOOLS</label>
-                <div class="tools">
-                    <button class="tool-btn active" data-tool="draw">DRAW</button>
-                    <button class="tool-btn" data-tool="erase">ERASE</button>
-                    <button class="tool-btn" data-tool="fill">FILL</button>
-                    <button class="tool-btn" data-tool="line">LINE</button>
-                    <button class="tool-btn" data-tool="rectangle">RECT</button>
-                    <button class="tool-btn" data-tool="circle">CIRCLE</button>
-                </div>
-            </div>
+    <section class="workspace" aria-label="Artwork">
+      <div class="bar">
+        <div class="group">
+          <button id="undo" aria-label="Undo" title="Undo (Ctrl+Z)" disabled><i data-icon="undo"></i></button>
+          <button id="redo" aria-label="Redo" title="Redo (Ctrl+Shift+Z)" disabled><i data-icon="redo"></i></button>
+          <span class="divider"></span>
+          <label class="size"><span id="toolName">Pencil</span>
+            <select id="brush" aria-label="Brush size">
+              <option value="1">1 px</option><option value="2">2 px</option>
+              <option value="3">3 px</option><option value="4">4 px</option>
+            </select>
+          </label>
         </div>
-
-        <div class="controls">
-            <div class="control-group" style="flex: 1;">
-                <label>COLOR PALETTE</label>
-                <div class="color-palette" id="colorPalette"></div>
-            </div>
+        <div class="group">
+          <button id="grid" aria-pressed="true" aria-label="Grid" title="Toggle grid (G)"><i data-icon="grid"></i><span>Grid</span></button>
+          <span class="divider"></span>
+          <button id="smaller" title="Zoom out (-)" aria-label="Zoom out"><i data-icon="minus"></i></button>
+          <button id="zoom" title="Fit to window (0)" aria-label="Fit to window">100%</button>
+          <button id="larger" title="Zoom in (+)" aria-label="Zoom in"><i data-icon="plus"></i></button>
+          <button id="fit" title="Fit to window (0)" aria-label="Reset zoom"><i data-icon="fit"></i></button>
         </div>
-
-        <div class="canvas-container">
-            <canvas id="pixelCanvas"></canvas>
+      </div>
+      <div id="stage">
+        <div id="board">
+          <canvas id="pixelCanvas" aria-label="Pixel drawing canvas"></canvas>
+          <div id="lines"></div>
+          <div id="cursor" hidden></div>
         </div>
+      </div>
+      <footer>
+        <span><i data-icon="canvas"></i><span id="dimensions"></span></span>
+        <span id="coords"></span>
+        <span id="mobileTool"></span>
+        <span class="hint"><i data-icon="mouse"></i>Right-click to erase</span>
+      </footer>
+    </section>
 
-        <div class="controls">
-            <button class="action-btn" onclick="downloadImage()">SAVE PNG</button>
-            <button class="action-btn" onclick="saveToGallery()">GALLERY</button>
-            <button class="action-btn danger" onclick="clearCanvas()">CLEAR</button>
+    <aside class="inspector" aria-label="Color and preview">
+      <section class="colors">
+        <h2>Color</h2>
+        <div class="color-row">
+          <label class="color-well" title="Choose a custom color">
+            <input id="colorPicker" type="color" aria-label="Custom color">
+          </label>
+          <label class="hex">#<input id="hex" maxlength="7" spellcheck="false" aria-label="Hex color"></label>
+          <button id="pick" title="Eyedropper (I)" aria-label="Eyedropper"><i data-icon="pick"></i></button>
         </div>
-
-        <div class="info">
-            [!] CLICK AND DRAG TO DRAW FASTER<br>RIGHT CLICK = ERASER
+        <div class="palette-heading">
+          <h2>Palette</h2>
+          <select id="palette" aria-label="Palette">
+            <option>Studio</option><option>Sunset Lake</option><option>Pastel</option><option>Grayscale</option>
+          </select>
         </div>
-    </div>
+        <div id="colorPalette" aria-label="Color swatches"></div>
+        <div class="recent">
+          <h3>Recent colors</h3>
+          <div id="recentColors"></div>
+        </div>
+      </section>
+      <section class="preview">
+        <div class="preview-heading">
+          <h2>Preview</h2>
+          <button id="expand" title="Enlarge preview" aria-label="Enlarge preview"><i data-icon="expand"></i></button>
+        </div>
+        <div class="checker"><canvas id="preview" aria-label="Live preview"></canvas></div>
+      </section>
+    </aside>
+  </main>
 
-    <script src="script.js"></script>
+  <dialog id="dialog" aria-labelledby="dialogTitle">
+    <form id="form">
+      <div class="dialog-heading">
+        <h2 id="dialogTitle"></h2>
+        <button type="button" id="close" aria-label="Close dialog"><i data-icon="close"></i></button>
+      </div>
+      <div id="content"></div>
+      <div class="actions">
+        <button type="button" id="cancel" class="secondary">Cancel</button>
+        <button id="confirm" class="primary"></button>
+      </div>
+    </form>
+  </dialog>
+  <output id="message" role="status" hidden></output>
 </body>
 </html>
