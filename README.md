@@ -1,8 +1,10 @@
 # 🎨 Pixel Art Creator
 
-A modern, feature-rich pixel art editor built with vanilla JavaScript, HTML, and CSS. Create retro-style pixel art directly in your browser with an intuitive interface and powerful drawing tools.
+Draw with adjustable opacity and erase pixels to transparency. Build a loop on the timeline, then export a sprite sheet or animated PNG.
 
-[Open the editor](https://hsr88.github.io/pixel-art-creator/) · [Download the standalone editor](./pixel-art-creator.html?raw=true)
+**[Open the editor](https://hsr88.github.io/pixel-art-creator/)** · [Download the standalone editor](./pixel-art-creator.html?raw=true) · [X · @hsrvibe](https://x.com/hsrvibe)
+
+[![Pixel Art Creator — Jelly Jump, frame 5 of 12](docs/editor.png)](https://hsr88.github.io/pixel-art-creator/)
 
 ## Getting started
 
@@ -28,6 +30,12 @@ Open `index.html` or download `pixel-art-creator.html` to work offline. Start wi
 
 The checkerboard, grid and onion skin never appear in exported images.
 
+### Jelly Jump
+
+| Animation · APNG · 12 FPS | Sprite sheet · PNG · 4 × 3 |
+| :---: | :---: |
+| [![Jelly Jump animation](docs/jelly-jump.png)](docs/jelly-jump.png?raw=true) | [![Jelly Jump sprite sheet](docs/jelly-jump-sheet.png)](docs/jelly-jump-sheet.png?raw=true) |
+
 ## Shortcuts
 
 | Tool | Key |
@@ -48,6 +56,8 @@ The checkerboard, grid and onion skin never appear in exported images.
 Use Command in place of Ctrl on macOS.
 
 ## Development
+
+Built with vanilla JavaScript, HTML, and CSS.
 
 Edit `index.html`, `style.css`, `drawing.js` (pixel operations), `landscape.js` (examples), `animation.js` (timeline), `export.js` (file formats) and `script.js` (editor controls). Run `python3 tools/build.py` to refresh the standalone file. Use `python3 tools/build.py --check` to check that it matches the source.
 
@@ -74,8 +84,7 @@ This project is licensed under the MIT License - see the [LICENSE](LICENSE) file
 
 ## 👨‍💻 Author
 
-**hsr88**
-- GitHub: [@hsr88](https://github.com/hsr88)
+[GitHub · @hsr88](https://github.com/hsr88) · [X · @hsrvibe](https://x.com/hsrvibe)
 
 ## 🙏 Acknowledgments
 
