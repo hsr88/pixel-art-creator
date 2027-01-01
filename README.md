@@ -2,17 +2,31 @@
 
 A modern, feature-rich pixel art editor built with vanilla JavaScript, HTML, and CSS. Create retro-style pixel art directly in your browser with an intuitive interface and powerful drawing tools.
 
-[Open the editor](https://hsr88.github.io/pixel-art-creator/) · [Download the standalone editor](https://github.com/hsr88/pixel-art-creator/raw/refs/heads/main/pixel-art-creator.html)
+[Open the editor](https://hsr88.github.io/pixel-art-creator/) · [Download the standalone editor](./pixel-art-creator.html?raw=true)
 
 ## Getting started
 
-Open `index.html` or download `pixel-art-creator.html` to work offline. Start with the editable landscape or choose **New** for a blank canvas.
+Open `index.html` or download `pixel-art-creator.html` to work offline. Start with the landscape, choose **New** for a transparent or white canvas, or click **Try animation** to edit the 12-frame Jelly Jump example.
 
 - Drag with a mouse, pen or finger. Right-click or right-drag to erase without switching tools.
-- Choose a 16, 32, 48 or 64 pixel square and a brush width from 1 to 4 pixels.
-- Pick a color from a palette, enter a hex value or sample the canvas with the eyedropper.
-- **Save** stores a copy in this browser. Open a saved drawing from **Gallery** on the same site and device. Clearing browser data removes local copies.
-- **Export PNG** downloads an image without grid lines. Choose 1× for the original resolution or a larger scale for sharing.
+- Choose a square canvas with sides of 16, 32, 48 or 64 pixels and a brush width of 1 to 4 pixels.
+- Adjust **Opacity** or enter a hex color such as `#FF000080` for semi-transparent red. The eyedropper samples opacity too. Erasing clears pixels, including on a white canvas.
+- **Save** keeps the frames and playback speed in your browser. **Gallery** also opens older drawings as single frames. Export a JSON project before switching browsers or clearing site data.
+
+## Animate a sprite
+
+1. Draw a frame. Use **Duplicate** to edit a copy or **+** on the timeline to add a blank frame. Each project can hold up to 64 frames.
+2. Turn on **Onion skin** to see the previous frame behind your drawing. Use the arrows to reorder frames. You can undo frame edits and deletions.
+3. Choose 1–60 FPS and press **Space** to play or pause. Click a thumbnail to edit that frame.
+
+## Export
+
+- **Current frame** saves a PNG. Choose 1× for the original resolution or scale up with crisp edges.
+- **Sprite sheet** places frames left to right, then top to bottom. Choose the number of columns and check the dimensions in the preview. Unused cells stay transparent.
+- **Animation** exports a looping animated PNG (APNG) with transparency. Requires at least two frames and a browser with `CompressionStream`.
+- **Editable project** saves a JSON file with all frames and the playback speed. Use **Gallery → Open project file** to resume editing.
+
+The checkerboard, grid and onion skin never appear in exported images.
 
 ## Shortcuts
 
@@ -25,15 +39,19 @@ Open `index.html` or download `pixel-art-creator.html` to work offline. Start wi
 | Toggle grid | G |
 | Undo, redo | Ctrl+Z, Ctrl+Shift+Z |
 | Save to gallery | Ctrl+S |
+| Add / duplicate frame | N / D |
+| Previous / next frame | , / . |
+| Play / pause | Space |
+| Onion skin | O |
 | Shortcuts | ? |
 
 Use Command in place of Ctrl on macOS.
 
 ## Development
 
-Edit `index.html`, `style.css`, `drawing.js` (pixel operations), `landscape.js` (starter artwork) and `script.js` (editor controls). Run `python3 tools/build.py` to refresh the standalone file. Use `python3 tools/build.py --check` to check that it matches the source.
+Edit `index.html`, `style.css`, `drawing.js` (pixel operations), `landscape.js` (examples), `animation.js` (timeline), `export.js` (file formats) and `script.js` (editor controls). Run `python3 tools/build.py` to refresh the standalone file. Use `python3 tools/build.py --check` to check that it matches the source.
 
-Serve the project with `python3 -m http.server --bind 127.0.0.1` and open [the drawing tests](http://127.0.0.1:8000/tests/strokes.html) to check both versions.
+Serve the project with `python3 -m http.server --bind 127.0.0.1` and open [the drawing, animation and export tests](http://127.0.0.1:8000/tests/strokes.html) to check both versions.
 
 ## 🤝 Contributing
 
@@ -48,7 +66,6 @@ Contributions are welcome! Here's how you can help:
 ### Ideas for Contributions
 - Implement layers system
 - Add more drawing tools (spray, gradient)
-- Create animation frames support
 - Add export to different formats (SVG, GIF)
 
 ## 📝 License
