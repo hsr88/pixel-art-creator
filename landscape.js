@@ -72,3 +72,55 @@ const sunsetPixels = [
   'QOQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQOOOQQQQQQQQQQQQQQQPQQEPQQQQQ',
   'QQQOQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQ',
 ];
+
+// A small, editable loop with a transparent background and a soft shadow.
+function jellyJump() {
+  const poses = [
+    // top, bottom, half-width, shadow width
+    [13, 26, 10, 9], [16, 26, 11, 10], [10, 25, 8, 8], [5, 20, 8, 7],
+    [3, 17, 9, 6], [2, 15, 10, 5], [3, 16, 10, 5], [5, 20, 9, 6],
+    [10, 25, 8, 8], [17, 26, 12, 10], [12, 26, 9, 9], [13, 26, 10, 9]
+  ];
+  const frames = poses.map(([top, bottom, radius, shadow], i) => {
+    const grid = blank(32);
+    const span = (y, x, w, color) => grid[y].fill(color, x, x + w);
+    const ink = '#241C50';
+    for (let dy = -1; dy <= 1; dy++) {
+      const w = shadow - 2 * Math.abs(dy);
+      span(27 + dy, 16 - w, w * 2, '#34266566');
+    }
+    const width = y => radius - Math.max(0, [6, 4, 2, 1, 1][y - top] || 0, [3, 1][bottom - y] || 0);
+    for (let y = top; y <= bottom; y++) {
+      const w = width(y);
+      span(y, 16 - w, 2 * w, ink);
+      if (y === top || y === bottom) continue;
+      const inner = Math.min(w - 1, width(y - 1), width(y + 1));
+      span(y, 16 - inner, 2 * inner, y === bottom - 1 ? '#5666D6' : '#209ED4');
+      if (y < bottom - 2) span(y, 16 - inner, 2 * inner - 1, '#49E2DC');
+      if (y < top + 3) span(y, 16 - inner, 2 * inner - 1, '#A6F9EA');
+    }
+    const eye = top + Math.round((bottom - top) * .52);
+    span(top + 2, 12, 3, '#FFFFFF');
+    span(top + 3, 10, 2, '#FFFFFF');
+    for (const x of [11, 19]) {
+      span(eye, x, 2, ink);
+      if (i !== 1 && i !== 9) span(eye - 1, x, 2, ink);
+      span(eye + 1, x === 11 ? 9 : 21, 2, '#FF89AF');
+    }
+    span(eye + 1, 15, 2, ink);
+    if (i >= 3 && i <= 7) {
+      span(eye + 2, 15, 2, '#E04D85');
+      for (const x of [3, 28]) {
+        const y = x === 3 ? 17 - i : 11 + i;
+        span(y, x, 1, '#FFF3A1');
+        if (i === 4 || i === 6) {
+          span(y, x - 1, 3, '#FFF3A1');
+          span(y - 1, x, 1, '#FFF3A1');
+          span(y + 1, x, 1, '#FFF3A1');
+        }
+      }
+    }
+    return grid;
+  });
+  return { name: 'Jelly Jump', fps: 12, frames };
+}

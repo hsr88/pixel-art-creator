@@ -26,7 +26,7 @@ async function test(page) {
   const c = get('pixelCanvas');
   const ctx = c.getContext('2d');
   const tool = id => win.document.querySelector('[data-tool="' + id + '"]').click();
-  const colored = (x, y) => ctx.getImageData(x, y, 1, 1).data[0] !== 255;
+  const colored = (x, y) => ctx.getImageData(x, y, 1, 1).data[3] !== 0;
   const row = y => Array.from({ length: 32 }, (_, x) => colored(x, y) ? 'X' : '.').join('');
   function pointer(type, x, y, button = 0, pointerType = 'mouse') {
     const rect = c.getBoundingClientRect();
@@ -82,6 +82,97 @@ async function test(page) {
   pointer('pointermove', 29, 3);
   pointer('pointerup', 29, 3);
   check(row(3) === 'XXX' + '.'.repeat(26) + 'X..', 'Re-entry does not join across the canvas');
+
+  const pixel = (element, x, y) => Array.from(element.getContext('2d').getImageData(x, y, 1, 1).data);
+  const alpha = (x, y) => pixel(c, x, y)[3];
+  function click(x, y, button = 0) {
+    pointer('pointerdown', x, y, button);
+    pointer('pointerup', x, y, button);
+  }
+  function change(id, value, type = 'change') {
+    get(id).value = value;
+    get(id).dispatchEvent(new win.Event(type));
+  }
+  check(!colored(8, 8), 'New canvas is transparent');
+  change('hex', '#FFFFFF');
+  click(8, 8);
+  check(pixel(c, 8, 8).join() === '255,255,255,255', 'White is distinct from an erased pixel');
+  change('opacity', '128', 'input');
+  click(8, 8);
+  click(8, 8);
+  check(alpha(8, 8) === 128 && pixel(get('preview'), 8, 8)[3] === 128, 'Repeated stamps and preview preserve partial alpha');
+  change('hex', 'FF0000');
+  tool('pick');
+  click(8, 8);
+  check(get('hex').value === 'FFFFFF80', 'Eyedropper samples opacity');
+  click(8, 8, 2);
+  check(alpha(8, 8) === 0 && pixel(get('preview'), 8, 8)[3] === 0, 'Erase clears preview and canvas');
+  get('undo').click();
+  check(alpha(8, 8) === 128, 'Undo restores opacity');
+
+  get('duplicate').click();
+  click(8, 8, 2);
+  get('onion').click();
+  check(!get('onionLayer').hidden && pixel(get('onionLayer'), 8, 8)[3] === 128 && alpha(8, 8) === 0,
+    'Onion skin is independent of the current grid');
+  get('frames').firstChild.click();
+  check(alpha(8, 8) === 128, 'Editing a duplicate leaves the original intact');
+  get('right').click();
+  check(get('counter').textContent === '2 / 2' && alpha(8, 8) === 128, 'Move retains selected frame');
+  get('undo').click();
+  check(get('counter').textContent === '1 / 2' && alpha(8, 8) === 128, 'Undo restores frame order and selection');
+  get('redo').click();
+  get('deleteFrame').click();
+  check(!colored(8, 8) && get('deleteFrame').disabled, 'Last frame cannot be deleted');
+  get('undo').click();
+  get('addFrame').click();
+  check(get('counter').textContent === '3 / 3' && !colored(8, 8), 'New frame is transparent');
+  change('hex', 'F004');
+  tool('fill');
+  click(0, 0);
+  check(alpha(0, 0) === 68 && alpha(31, 31) === 68, 'RGBA fill covers a transparent frame');
+  get('clear').click();
+  get('confirm').click();
+  check(alpha(0, 0) === 0 && get('counter').textContent === '3 / 3', 'Clear affects only the selected frame');
+  get('undo').click();
+  change('fps', '12');
+  let file;
+  win.download = blob => { file = blob; };
+  get('export').click();
+  change('format', 'project');
+  get('confirm').click();
+  const project = JSON.parse(await file.text());
+  const sheet = win.sheetCanvas(project.frames, 2, 2);
+  check(sheet.width === 128 && sheet.height === 128 && pixel(sheet, 80, 16)[3] === 128 &&
+    pixel(sheet, 0, 64)[3] === 68 && pixel(sheet, 127, 127)[3] === 0, 'Row-major sprite sheet preserves alpha and pads the last row');
+  check(win.readProject({ grid: project.frames[0] }).frames.length === 1,
+    'Single-grid gallery files open as one-frame projects');
+  check(!win.readProject({ frames: [project.frames[0], [['#aa00ee']]] }) &&
+    !win.readProject({ grid: [['not a color']] }), 'Inconsistent frames and invalid colors are rejected');
+  const restored = win.readProject(project);
+  check(restored.fps === 12 && restored.frames.length === 3 && restored.frames[2][0][0] === '#FF000044',
+    'Animation timing and pixel data survive a project round-trip');
+  get('play').click();
+  check(get('onionLayer').hidden && get('play').getAttribute('aria-label') === 'Pause animation',
+    'Playback hides the onion skin');
+  get('frames').firstChild.click();
+  check(get('play').getAttribute('aria-label') === 'Play animation', 'Selecting a frame pauses playback');
+  get('duplicate').focus();
+  get('duplicate').dispatchEvent(new win.KeyboardEvent('keydown', { key: ' ', bubbles: true, cancelable: true }));
+  check(get('play').getAttribute('aria-label') === 'Pause animation' && get('frames').childElementCount === 3,
+    'Space plays the loop after using the duplicate button');
+  get('play').click();
+  if (win.CompressionStream) {
+    const blob = await win.animatedPNG(restored, 2);
+    const bytes = new Uint8Array(await blob.arrayBuffer());
+    const words = new DataView(bytes.buffer);
+    const chunks = [];
+    for (let i = 8; i < bytes.length; i += words.getUint32(i) + 12) {
+      chunks.push(String.fromCharCode(...bytes.slice(i + 4, i + 8)));
+    }
+    check(chunks.join() === 'IHDR,acTL,fcTL,IDAT,fcTL,fdAT,fcTL,fdAT,IEND' && words.getUint32(16) === 64,
+      'APNG has a full image and two more frames at double scale');
+  }
   iframe.remove();
 }
 

@@ -10,6 +10,7 @@
 :root {
   color-scheme: dark;
   --bg: #14141a;
+  --checks: repeating-conic-gradient(#41414d 0 25%, #34343f 0 50%) 0 0 / 14px 14px;
   --panel: #1c1c24;
   --border: #31313d;
   --control: #262631;
@@ -89,7 +90,7 @@ main { display: grid; grid-template-columns: 76px minmax(0, 1fr) clamp(268px, 22
 .rail .divider { width: 28px; height: 1px; margin: 5px 0; }
 .rail #clear:hover { color: #ff939e; }
 .rail-bottom button { color: var(--muted); }
-.workspace { display: grid; grid-template-rows: 55px minmax(0, 1fr) 38px; min-height: 0; min-width: 0; }
+.workspace { display: grid; grid-template-rows: 52px minmax(0, 1fr) auto 34px; min-height: 0; min-width: 0; }
 .bar, footer, .palette-heading, .preview-heading, .dialog-heading { justify-content: space-between; }
 .bar { padding: 0 15px; border-bottom: 1px solid var(--border); background: #191920; }
 .group { gap: 2px; }
@@ -147,7 +148,6 @@ footer svg { width: 15px; height: 15px; }
   width: 100%;
   height: auto;
   aspect-ratio: 1;
-  background: var(--swatch);
   border-radius: 6px;
   box-shadow: inset 0 0 0 1px #ffffff1a;
 }
@@ -159,7 +159,6 @@ footer svg { width: 15px; height: 15px; }
 .preview-heading { margin-bottom: 14px; height: 23px; }
 #expand { color: var(--muted); margin-right: -6px; }
 .checker {
-  background: repeating-conic-gradient(#1b1b23 0 25%, #16161d 0 50%) 0 0 / 20px 20px;
   border: 1px solid var(--border);
   border-radius: 9px;
   display: grid;
@@ -220,7 +219,7 @@ kbd { border: 1px solid #414152; padding: 3px 6px; border-radius: 5px; justify-s
   nav button { width: 37px; height: 37px; padding: 0; }
   #gallery { margin: 0; }
   main { display: flex; flex-direction: column; }
-  .workspace { order: -1; grid-template-rows: 47px clamp(265px, min(96vw, 55dvh), 590px) 30px; }
+  .workspace { order: -1; grid-template-rows: 47px clamp(248px, min(96vw, 48dvh), 590px) auto 27px; }
   #stage { padding: 12px; }
   .bar { padding: 0 8px; }
   .bar button { padding: 0 7px; }
@@ -269,6 +268,104 @@ kbd { border: 1px solid #414152; padding: 3px 6px; border-radius: 5px; justify-s
   .bar .divider { visibility: hidden; margin: 0 1px; }
   #projectName { max-width: calc(100vw - 220px); }
 }
+
+/* Checkerboards belong to the editor chrome, never to the pixel data. */
+#board { background: var(--checks); background-size: calc(2 * var(--cell)) calc(2 * var(--cell)); }
+#onionLayer { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; opacity: .32; }
+#pixelCanvas { position: relative; }
+.checker, .cards canvas, .full, .frame canvas { background: var(--checks); }
+.checker { background-size: 20px 20px; }
+.color-well, .swatch { background: linear-gradient(var(--swatch), var(--swatch)), var(--checks); }
+.opacity, .speed, .timeline-bar, .strip, #frames, .frame-actions, .export-fields { display: flex; align-items: center; }
+.opacity { font-size: 12px; color: var(--muted); gap: 10px; margin-top: 12px; }
+#opacity { flex: 1; width: 0; margin: 0; cursor: pointer; accent-color: var(--accent); height: 24px; }
+#alphaValue { width: 36px; text-align: right; color: #e4e0f6; font-variant-numeric: tabular-nums; }
+#hex { font-size: 12px; letter-spacing: .5px; }
+.cards { margin-top: 16px; }
+.cards small { font-size: 12px; color: var(--muted); }
+.full { max-width: min(100%, 73dvh); margin: auto; }
+#exportPreview { min-height: 124px; }
+#exportPreview canvas { width: 100%; height: 150px; object-fit: contain; }
+#exportError { color: #ffa498; }
+#exportError:empty { display: none; }
+.export-fields { gap: 12px; }
+#content .export-fields label { flex: 1; margin-top: 0; }
+#fileInfo { line-height: 1.6; margin-bottom: 0; }
+
+/* Frame strip */
+.timeline { padding: 8px 17px 11px; background: #191920; border-top: 1px solid var(--border); min-width: 0; }
+.timeline-bar { gap: 10px; margin-bottom: 6px; }
+.timeline-bar button { height: 31px; padding: 0 8px; font-size: 12px; gap: 6px; }
+.timeline-bar .divider { height: 18px; }
+.timeline-bar .play { border-radius: 50%; width: 31px; color: var(--ink); background: var(--accent); }
+.play svg { width: 16px; fill: currentColor; }
+.play:enabled:hover { background: #d1c1ff; color: var(--ink); }
+.speed { gap: 4px; padding: 0 8px 0 4px; border: 1px solid #393944; background: var(--control); border-radius: 7px; color: var(--muted); font-size: 11px; }
+#fps { width: 39px; color: #eeeef7; font-size: 13px; font-weight: 550; height: 28px; text-align: center; padding: 0; }
+#counter { color: var(--muted); font: 12px ui-monospace, monospace; white-space: nowrap; }
+.frame-actions { margin-left: auto; gap: 2px; }
+.frame-actions .divider { margin: 0 5px; }
+#deleteFrame:enabled:hover { color: #ff939e; }
+#onion[aria-pressed="true"] { color: #ccb7ff; background: #353048; }
+.strip { gap: 8px; }
+#frames {
+  min-width: 0; gap: 8px; overflow-x: auto; overscroll-behavior-x: contain;
+  position: relative; scrollbar-width: thin; scrollbar-color: #514861 transparent;
+}
+.frame, #addFrame {
+  flex: none; border: 1px solid #40404e; border-radius: 8px;
+  padding: 3px; width: 56px; height: 56px; position: relative;
+}
+.frame canvas { width: 100%; border-radius: 4px; }
+.frame[aria-pressed="true"] { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
+.frame span {
+  position: absolute; bottom: 1px; left: 1px; background: #191920ee; color: #eeeef8;
+  font: 600 10px/16px ui-monospace, monospace; padding: 0 4px; min-width: 16px;
+  border-radius: 0 5px 0 6px;
+}
+.frame[aria-pressed="true"] span { background: var(--accent); color: var(--ink); }
+#addFrame { border-style: dashed; color: var(--muted); background: #23232c; }
+#addFrame:enabled:hover { color: var(--accent); border-color: var(--accent); }
+#example { gap: 6px; font-size: 12px; color: #cbb8ff; padding: 3px 8px; margin-left: 4px; white-space: nowrap; }
+#example canvas { width: 32px; }
+@media (min-width:861px) and (max-width:1070px) {
+  #duplicate span { display: none; }
+}
+@media (min-width:861px) and (max-height:745px) {
+  .inspector section { padding: 14px 18px; }
+  .palette-heading { margin-top: 12px; }
+  .recent h3 { margin: 12px 0 8px; }
+  .color-row, .opacity { margin-top: 8px; }
+  .checker { padding: 9px; }
+  #stage { padding: 14px; }
+  .timeline { padding-top: 6px; padding-bottom: 8px; }
+}
+@media (max-width:860px) {
+  .timeline { padding: 7px 11px 9px; }
+  .timeline-bar { gap: 7px; }
+  .frame-actions { gap: 0; }
+  .frame, #addFrame { width: 50px; height: 50px; }
+}
+@media (max-width:600px) {
+  .frame-actions span, .timeline-bar .divider { display: none; }
+  .frame-actions button { padding: 0 7px; height: 34px; }
+  .opacity { grid-column: 1 / -1; margin: 0; grid-row: 2; }
+  .colors { gap: 10px 8px; }
+  .color-well { width: 36px; flex-shrink: 0; }
+  .hex { min-width: 84px; }
+  #hex { letter-spacing: 0; }
+}
+@media (max-width:390px) {
+  .timeline-bar { gap: 5px; }
+  .timeline { padding-inline: 8px; }
+  .frame-actions button { padding: 0 6px; }
+  .speed { padding-inline: 3px 6px; }
+  #fps { width: 27px; appearance: textfield; }
+  #fps::-webkit-inner-spin-button { appearance: none; }
+  #counter { font-size: 11px; letter-spacing: -.5px; }
+  .color-well { width: 32px; }
+  #palette { width: 100px; }
+}
 </style>
 </head>
 <body>
@@ -285,7 +382,7 @@ kbd { border: 1px solid #414152; padding: 3px 6px; border-radius: 5px; justify-s
       <button id="new" title="New canvas" aria-label="New canvas"><i data-icon="plus"></i><span>New</span></button>
       <button id="gallery" title="Gallery" aria-label="Gallery"><i data-icon="gallery"></i><span>Gallery</span></button>
       <button id="save" class="secondary" title="Save to gallery (Ctrl+S)" aria-label="Save to gallery"><i data-icon="save"></i><span>Save</span></button>
-      <button id="export" class="primary" title="Export PNG" aria-label="Export PNG"><i data-icon="download"></i><span>Export PNG</span></button>
+      <button id="export" class="primary" title="Export frame, animation or sprite sheet" aria-label="Export"><i data-icon="download"></i><span>Export</span></button>
     </nav>
   </header>
 
@@ -293,7 +390,7 @@ kbd { border: 1px solid #414152; padding: 3px 6px; border-radius: 5px; justify-s
     <aside class="rail" aria-label="Drawing tools">
       <div id="tools" role="group" aria-label="Tools"></div>
       <div class="rail-bottom">
-        <button id="clear" title="Clear canvas" aria-label="Clear canvas"><i data-icon="trash"></i></button>
+        <button id="clear" title="Clear frame" aria-label="Clear frame"><i data-icon="trash"></i></button>
         <button id="help" title="Keyboard shortcuts (?)" aria-label="Keyboard shortcuts"><i data-icon="keyboard"></i></button>
       </div>
     </aside>
@@ -322,11 +419,33 @@ kbd { border: 1px solid #414152; padding: 3px 6px; border-radius: 5px; justify-s
       </div>
       <div id="stage">
         <div id="board">
+          <canvas id="onionLayer" aria-hidden="true" hidden></canvas>
           <canvas id="pixelCanvas" aria-label="Pixel drawing canvas"></canvas>
           <div id="lines"></div>
           <div id="cursor" hidden></div>
         </div>
       </div>
+      <section class="timeline" aria-label="Animation timeline">
+        <div class="timeline-bar">
+          <button id="play" class="play" title="Play animation (Space)" aria-label="Play animation"><i data-icon="play"></i></button>
+          <label class="speed"><input type="number" id="fps" min="1" max="60" step="1" value="8" aria-label="Frames per second"> FPS</label>
+          <span class="divider"></span>
+          <span id="counter"></span>
+          <div class="frame-actions">
+            <button id="onion" title="Show previous frame (O)" aria-label="Onion skin" aria-pressed="false"><i data-icon="onion"></i><span>Onion skin</span></button>
+            <span class="divider"></span>
+            <button id="left" title="Move frame left" aria-label="Move frame left"><i data-icon="left"></i></button>
+            <button id="right" title="Move frame right" aria-label="Move frame right"><i data-icon="right"></i></button>
+            <button id="duplicate" title="Duplicate frame (D)" aria-label="Duplicate frame"><i data-icon="copy"></i><span>Duplicate</span></button>
+            <button id="deleteFrame" title="Delete frame" aria-label="Delete frame"><i data-icon="trash"></i></button>
+          </div>
+        </div>
+        <div class="strip">
+          <div id="frames" role="group" aria-label="Frames"></div>
+          <button id="addFrame" title="Add blank frame (N)" aria-label="Add blank frame"><i data-icon="plus"></i></button>
+          <button id="example" title="Open the Jelly Jump example" hidden><canvas width="32" height="32"></canvas>Try animation</button>
+        </div>
+      </section>
       <footer>
         <span><i data-icon="canvas"></i><span id="dimensions"></span></span>
         <span id="coords"></span>
@@ -342,9 +461,13 @@ kbd { border: 1px solid #414152; padding: 3px 6px; border-radius: 5px; justify-s
           <label class="color-well" title="Choose a custom color">
             <input id="colorPicker" type="color" aria-label="Custom color">
           </label>
-          <label class="hex">#<input id="hex" maxlength="7" spellcheck="false" aria-label="Hex color"></label>
+          <label class="hex">#<input id="hex" maxlength="9" spellcheck="false" aria-label="Hex color"></label>
           <button id="pick" title="Eyedropper (I)" aria-label="Eyedropper"><i data-icon="pick"></i></button>
         </div>
+        <label class="opacity">Opacity
+          <input type="range" min="0" max="255" value="255" id="opacity" aria-label="Opacity">
+          <span id="alphaValue">100%</span>
+        </label>
         <div class="palette-heading">
           <h2>Palette</h2>
           <select id="palette" aria-label="Palette">
@@ -456,11 +579,63 @@ const sunsetPixels = [
   'QOQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQOOOQQQQQQQQQQQQQQQPQQEPQQQQQ',
   'QQQOQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQ',
 ];
-// The grid holds the image at its native resolution. Zoom and grid lines are display-only.
-const white = '#FFFFFF';
 
-function blank(size) {
-  return Array.from({ length: size }, () => Array(size).fill(white));
+// A small, editable loop with a transparent background and a soft shadow.
+function jellyJump() {
+  const poses = [
+    // top, bottom, half-width, shadow width
+    [13, 26, 10, 9], [16, 26, 11, 10], [10, 25, 8, 8], [5, 20, 8, 7],
+    [3, 17, 9, 6], [2, 15, 10, 5], [3, 16, 10, 5], [5, 20, 9, 6],
+    [10, 25, 8, 8], [17, 26, 12, 10], [12, 26, 9, 9], [13, 26, 10, 9]
+  ];
+  const frames = poses.map(([top, bottom, radius, shadow], i) => {
+    const grid = blank(32);
+    const span = (y, x, w, color) => grid[y].fill(color, x, x + w);
+    const ink = '#241C50';
+    for (let dy = -1; dy <= 1; dy++) {
+      const w = shadow - 2 * Math.abs(dy);
+      span(27 + dy, 16 - w, w * 2, '#34266566');
+    }
+    const width = y => radius - Math.max(0, [6, 4, 2, 1, 1][y - top] || 0, [3, 1][bottom - y] || 0);
+    for (let y = top; y <= bottom; y++) {
+      const w = width(y);
+      span(y, 16 - w, 2 * w, ink);
+      if (y === top || y === bottom) continue;
+      const inner = Math.min(w - 1, width(y - 1), width(y + 1));
+      span(y, 16 - inner, 2 * inner, y === bottom - 1 ? '#5666D6' : '#209ED4');
+      if (y < bottom - 2) span(y, 16 - inner, 2 * inner - 1, '#49E2DC');
+      if (y < top + 3) span(y, 16 - inner, 2 * inner - 1, '#A6F9EA');
+    }
+    const eye = top + Math.round((bottom - top) * .52);
+    span(top + 2, 12, 3, '#FFFFFF');
+    span(top + 3, 10, 2, '#FFFFFF');
+    for (const x of [11, 19]) {
+      span(eye, x, 2, ink);
+      if (i !== 1 && i !== 9) span(eye - 1, x, 2, ink);
+      span(eye + 1, x === 11 ? 9 : 21, 2, '#FF89AF');
+    }
+    span(eye + 1, 15, 2, ink);
+    if (i >= 3 && i <= 7) {
+      span(eye + 2, 15, 2, '#E04D85');
+      for (const x of [3, 28]) {
+        const y = x === 3 ? 17 - i : 11 + i;
+        span(y, x, 1, '#FFF3A1');
+        if (i === 4 || i === 6) {
+          span(y, x - 1, 3, '#FFF3A1');
+          span(y - 1, x, 1, '#FFF3A1');
+          span(y + 1, x, 1, '#FFF3A1');
+        }
+      }
+    }
+    return grid;
+  });
+  return { name: 'Jelly Jump', fps: 12, frames };
+}
+// The grid holds the image at its native resolution. Zoom and grid lines are display-only.
+const transparent = '#00000000';
+
+function blank(size, color = transparent) {
+  return Array.from({ length: size }, () => Array(size).fill(color));
 }
 
 function copyGrid(grid) {
@@ -475,6 +650,9 @@ function paint(canvas, grid, previous) {
   const ctx = canvas.getContext('2d');
   grid.forEach((row, y) => row.forEach((color, x) => {
     if (previous?.[y][x] === color) return;
+    // A stroke replaces a pixel. Repeated samples must not accumulate alpha.
+    if (color.length === 9) ctx.clearRect(x, y, 1, 1);
+    if (color === transparent) return;
     ctx.fillStyle = color;
     ctx.fillRect(x, y, 1, 1);
   }));
@@ -559,11 +737,364 @@ function strokeTo(stroke, point) {
 }
 'use strict';
 
+const maxFrames = 64;
+const defaultFps = 8;
+
+function validGrid(grid, size) {
+  return Array.isArray(grid) && grid.length === size &&
+    grid.every(row => Array.isArray(row) && row.length === size &&
+      row.every(c => typeof c === 'string' && /^#[a-f0-9]{6}([a-f0-9]{2})?$/i.test(c)));
+}
+
+function readProject(item) {
+  // Gallery entries from the original editor are single, opaque grids.
+  const frames = item?.frames ?? [item?.grid];
+  const size = frames?.[0]?.length;
+  if (!Array.isArray(frames) || !frames.length || frames.length > maxFrames ||
+      !size || size > 128 || !frames.every(grid => validGrid(grid, size))) return null;
+
+  const name = typeof item.name === 'string' && item.name ? item.name : 'Untitled';
+  const fps = Number.isInteger(item.fps) && item.fps >= 1 && item.fps <= 60 ? item.fps : defaultFps;
+  return { name, frames, fps };
+}
+
+let playTimer = null;
+let onion = false;
+const thumbnails = new WeakMap();
+function refreshFrames() {
+  const total = artwork.frames.length;
+  const strip = $('frames');
+  while (strip.children.length > total) strip.lastChild.remove();
+  artwork.frames.forEach((grid, i) => {
+    let button = strip.children[i];
+    if (!button) {
+      button = document.createElement('button');
+      button.className = 'frame';
+      button.setAttribute('aria-label', 'Frame ' + (i + 1));
+      const number = document.createElement('span');
+      number.textContent = i + 1;
+      button.append(document.createElement('canvas'), number);
+      button.onclick = () => { stopPlayback(); selectFrame(i); };
+      strip.append(button);
+    }
+    const thumb = button.firstChild;
+    if (thumbnails.get(thumb) !== grid) {
+      paint(thumb, grid);
+      thumbnails.set(thumb, grid);
+    }
+  });
+  $('play').disabled = $('deleteFrame').disabled = $('onion').disabled = total === 1;
+  $('duplicate').disabled = $('addFrame').disabled = total >= maxFrames;
+  $('addFrame').title = total >= maxFrames ? 'Maximum of ' + maxFrames + ' frames' : 'Add blank frame (N)';
+  $('example').hidden = artwork !== landscape;
+}
+
+function showOnion() {
+  const layer = $('onionLayer');
+  const total = artwork.frames.length;
+  layer.hidden = !onion || !!playTimer || total < 2;
+  if (!layer.hidden) paint(layer, artwork.frames[(frameIndex + total - 1) % total]);
+  $('onion').setAttribute('aria-pressed', onion && total > 1);
+}
+
+function selectFrame(i) {
+  if (stroke) return;
+  const strip = $('frames');
+  strip.children[frameIndex]?.setAttribute('aria-pressed', false);
+  frameIndex = i;
+  const button = strip.children[i];
+  button.setAttribute('aria-pressed', true);
+  const x = button.offsetLeft;
+  if (x < strip.scrollLeft) strip.scrollLeft = x;
+  if (x + button.offsetWidth > strip.scrollLeft + strip.clientWidth) {
+    strip.scrollLeft = x + button.offsetWidth - strip.clientWidth;
+  }
+  $('counter').textContent = (i + 1) + ' / ' + artwork.frames.length;
+  $('left').disabled = i === 0;
+  $('right').disabled = i === artwork.frames.length - 1;
+  render(currentGrid());
+  showOnion();
+}
+
+function moveFrame(delta) {
+  if (stroke) return;
+  const frames = artwork.frames.slice();
+  const next = frameIndex + delta;
+  const [grid] = frames.splice(frameIndex, 1);
+  frames.splice(next, 0, grid);
+  commit({ ...artwork, frames }, next);
+}
+
+function insertFrame(copy) {
+  if (stroke || artwork.frames.length >= maxFrames) return;
+  const frames = artwork.frames.slice();
+  frames.splice(frameIndex + 1, 0, copy ? copyGrid(currentGrid()) : blank(currentGrid().length));
+  commit({ ...artwork, frames }, frameIndex + 1);
+}
+
+function setPlayButton(playing) {
+  const label = playing ? 'Pause animation' : 'Play animation';
+  $('play').setAttribute('aria-label', label);
+  $('play').title = label + ' (Space)';
+  $('play').querySelector('path').setAttribute('d', playing ? icons.pause : icons.play);
+}
+
+function stopPlayback() {
+  if (!playTimer) return;
+  clearInterval(playTimer);
+  playTimer = null;
+  setPlayButton(false);
+  showOnion();
+}
+
+function play() {
+  if (stroke || artwork.frames.length < 2) return;
+  playTimer = setInterval(() => selectFrame((frameIndex + 1) % artwork.frames.length), 1000 / artwork.fps);
+  setPlayButton(true);
+  showOnion();
+}
+
+function setupTimeline() {
+  $('play').onclick = () => playTimer ? stopPlayback() : play();
+  $('fps').onchange = e => {
+    const fps = Number(e.target.value);
+    if (!Number.isInteger(fps) || fps < 1 || fps > 60 || stroke) {
+      e.target.value = artwork.fps;
+      notify('Choose a speed from 1 to 60 FPS.');
+      return;
+    }
+    if (fps === artwork.fps) return;
+    const playing = !!playTimer;
+    commit({ ...artwork, fps });
+    if (playing) play();
+  };
+  $('fps').onkeydown = e => { if (e.key === 'Enter') e.target.blur(); };
+  $('addFrame').onclick = () => insertFrame(false);
+  $('duplicate').onclick = () => insertFrame(true);
+  $('left').onclick = () => moveFrame(-1);
+  $('right').onclick = () => moveFrame(1);
+  $('deleteFrame').onclick = () => {
+    if (stroke || artwork.frames.length <= 1) return;
+    const frames = artwork.frames.slice();
+    frames.splice(frameIndex, 1);
+    commit({ ...artwork, frames }, Math.min(frameIndex, frames.length - 1));
+  };
+  $('onion').onclick = () => {
+    stopPlayback();
+    onion = !onion;
+    showOnion();
+  };
+  $('example').onclick = () => { if (!stroke) commit(jelly, 0); };
+  paint($('example').querySelector('canvas'), jelly.frames[4]);
+}
+'use strict';
+
+// Use the same row-major arrangement for both the export preview and the file.
+// Empty cells in the last row stay transparent. Never include editor overlays.
+function sheetCanvas(frames, columns, scale) {
+  const size = frames[0].length * scale;
+  const tile = document.createElement('canvas');
+  const sheet = document.createElement('canvas');
+  sheet.width = columns * size;
+  sheet.height = Math.ceil(frames.length / columns) * size;
+  const ctx = sheet.getContext('2d');
+  ctx.imageSmoothingEnabled = false;
+  frames.forEach((grid, i) => {
+    paint(tile, grid);
+    ctx.drawImage(tile, (i % columns) * size, Math.floor(i / columns) * size, size, size);
+  });
+  return sheet;
+}
+
+// PNG chunks use big-endian integers and a CRC over the type and payload.
+const crcTable = Uint32Array.from({ length: 256 }, (_, i) => {
+  for (let bit = 0; bit < 8; bit++) i = (i >>> 1) ^ ((i & 1) ? 0xedb88320 : 0);
+  return i;
+});
+
+function word(value) {
+  return [value >>> 24, (value >>> 16) & 255, (value >>> 8) & 255, value & 255];
+}
+
+function pngChunk(type, bytes) {
+  const chunk = new Uint8Array(bytes.length + 12);
+  chunk.set(word(bytes.length));
+  chunk.set(new TextEncoder().encode(type), 4);
+  chunk.set(bytes, 8);
+  let crc = 0xffffffff;
+  for (let i = 4; i < chunk.length - 4; i++) crc = crcTable[(crc ^ chunk[i]) & 255] ^ (crc >>> 8);
+  chunk.set(word(crc ^ 0xffffffff), chunk.length - 4);
+  return chunk;
+}
+
+async function compressGrid(grid, scale) {
+  // Build unpremultiplied RGBA rows directly, with PNG filter type 0.
+  const stride = 1 + grid.length * scale * 4;
+  const raw = new Uint8Array(stride * grid.length * scale);
+  grid.forEach((row, y) => {
+    const start = y * scale * stride;
+    let offset = start + 1;
+    for (const color of row) {
+      const rgba = word(parseInt(color.slice(1).padEnd(8, 'F'), 16));
+      for (let x = 0; x < scale; x++) {
+        raw.set(rgba, offset);
+        offset += 4;
+      }
+    }
+    for (let j = 1; j < scale; j++) raw.copyWithin(start + j * stride, start, start + stride);
+  });
+  const compressed = new Blob([raw]).stream().pipeThrough(new CompressionStream('deflate'));
+  return new Uint8Array(await new Response(compressed).arrayBuffer());
+}
+
+async function animatedPNG({ frames, fps }, scale) {
+  const size = word(frames[0].length * scale);
+  const chunks = [
+    new Uint8Array([137, 80, 78, 71, 13, 10, 26, 10]),
+    pngChunk('IHDR', [...size, ...size, 8, 6, 0, 0, 0]),
+    pngChunk('acTL', [...word(frames.length), ...word(0)])
+  ];
+  let sequence = 0;
+  for (const [i, grid] of frames.entries()) {
+    // Replace the whole previous frame, including fully transparent pixels.
+    chunks.push(pngChunk('fcTL', [
+      ...word(sequence++), ...size, ...size, ...word(0), ...word(0), 0, 1, 0, fps, 0, 0
+    ]));
+    const data = await compressGrid(grid, scale);
+    if (i === 0) chunks.push(pngChunk('IDAT', data));
+    else {
+      const frame = new Uint8Array(data.length + 4);
+      frame.set(word(sequence++));
+      frame.set(data, 4);
+      chunks.push(pngChunk('fdAT', frame));
+    }
+  }
+  chunks.push(pngChunk('IEND', []));
+  return new Blob(chunks, { type: 'image/png' });
+}
+
+function download(blob, filename) {
+  const link = document.createElement('a');
+  link.download = filename;
+  link.href = URL.createObjectURL(blob);
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(link.href), 30000);
+}
+
+function exportDialog() {
+  const total = artwork.frames.length;
+  const size = currentGrid().length;
+  const choices = [
+    ['frame', 'Current frame · PNG'],
+    ['sheet', 'Sprite sheet · PNG'],
+    ['animation', 'Animation · APNG'],
+    ['project', 'Editable project · JSON']
+  ];
+  const formats = choices.map(([id, label]) => {
+    const disabled = id === 'animation' && (total < 2 || !window.CompressionStream);
+    return '<option value="' + id + '"' + (disabled ? ' disabled' : '') + '>' + label + '</option>';
+  });
+  openDialog('Export', '<label>Format<select id="format">' + formats.join('') + '</select></label>' +
+    '<div class="export-fields"><label id="countLabel">Columns<select id="columns"></select></label>' +
+    '<label id="scaleLabel">Scale<select id="pixelSize"></select></label></div>' +
+    '<div class="checker" id="exportPreview"></div><p id="fileInfo" role="status"></p>' +
+    '<p id="exportError" role="alert"></p>', 'Download PNG', () => {
+      exportFile();
+      return false;
+    });
+  const format = $('format'), columns = $('columns'), scale = $('pixelSize');
+  for (let i = 1; i <= total; i++) columns.add(new Option(i, i));
+  columns.value = total <= 8 ? total : Math.ceil(Math.sqrt(total));
+  format.value = total > 1 ? 'sheet' : 'frame';
+  let timer;
+  const stop = () => clearInterval(timer);
+  dialog.addEventListener('close', stop, { once: true });
+
+  function refresh(resetScale = false) {
+    stop();
+    const sheet = format.value === 'sheet', animated = format.value === 'animation';
+    const project = format.value === 'project';
+    const cols = sheet ? Number(columns.value) : 1;
+    const rows = sheet ? Math.ceil(total / cols) : 1;
+    const chosen = resetScale ? (format.value === 'frame' ? 10 : 1) : Number(scale.value);
+    scale.replaceChildren();
+    for (const n of [1, 2, 4, 6, 8, 10, 12, 16, 32]) {
+      const px = n * size;
+      if (px * Math.max(cols, rows) > 8192 || px * px * (animated ? total : cols * rows) > 16777216) break;
+      scale.add(new Option(n + '×', n));
+      if (n <= chosen) scale.value = n;
+    }
+    $('countLabel').hidden = !sheet;
+    $('scaleLabel').hidden = project;
+    $('exportError').textContent = '';
+    $('confirm').textContent = 'Download ' + (project ? 'JSON' : animated ? 'APNG' : 'PNG');
+    const holder = $('exportPreview');
+    holder.hidden = project;
+    if (project) {
+      $('fileInfo').textContent = 'Keeps all frames, colors and playback speed. Reopen this file from Gallery.';
+      return;
+    }
+    const preview = sheetCanvas(sheet ? artwork.frames : [currentGrid()], cols, 1);
+    holder.replaceChildren(preview);
+    const px = size * Number(scale.value);
+    const details = sheet ? total + ' frames · ' + px + ' × ' + px + ' px each · left to right, then down'
+      : animated ? total + ' frames · ' + artwork.fps + ' FPS · loop'
+      : 'Frame ' + (frameIndex + 1) + ' of ' + total;
+    $('fileInfo').textContent = px * cols + ' × ' + px * rows + ' px · ' + details;
+    if (animated) {
+      let i = 0;
+      paint(preview, artwork.frames[0]);
+      timer = setInterval(() => {
+        i = (i + 1) % total;
+        paint(preview, artwork.frames[i]);
+      }, 1000 / artwork.fps);
+    }
+  }
+
+  async function exportFile() {
+    const name = artwork.name.replace(/[^\p{L}\p{N}._ -]/gu, '_');
+    const kind = format.value, factor = Number(scale.value);
+    const controls = [format, scale, columns, $('confirm')];
+    controls.forEach(control => { control.disabled = true; });
+    try {
+      if (kind === 'project') {
+        download(new Blob([JSON.stringify(artwork)], { type: 'application/json' }), name + '.json');
+      } else if (kind === 'animation') {
+        const file = await animatedPNG(artwork, factor);
+        if (!dialog.open || $('format') !== format) return;
+        download(file, name + '-animation.png');
+      } else {
+        const sheet = kind === 'sheet';
+        const out = sheetCanvas(sheet ? artwork.frames : [currentGrid()], sheet ? Number(columns.value) : 1, factor);
+        const file = await new Promise(resolve => out.toBlob(resolve, 'image/png'));
+        if (!file) throw new Error('PNG encoding failed');
+        if (!dialog.open || $('format') !== format) return;
+        download(file, name + (sheet ? '-sheet' : '') + '.png');
+      }
+      dialog.close();
+    } catch {
+      if ($('format') === format) $('exportError').textContent = 'Export failed. Try a smaller scale or another format.';
+    } finally {
+      if ($('format') === format) controls.forEach(control => { control.disabled = false; });
+    }
+  }
+  format.onchange = () => refresh(true);
+  columns.onchange = scale.onchange = () => refresh();
+  refresh(true);
+}
+'use strict';
+
 const $ = id => document.getElementById(id);
 const canvas = $('pixelCanvas');
 const stage = $('stage');
 const dialog = $('dialog');
 const icons = {
+  play: 'M6 4l13 8-13 8z',
+  pause: 'M7 5h2v14H7zM15 5h2v14h-2z',
+  left: 'M20 12H4m7-7-7 7 7 7',
+  right: 'M4 12h16m-7-7 7 7-7 7',
+  copy: 'M9 9h12v12H9zM15 6V3H3v12h3',
+  onion: 'M15 10a6 6 0 1 1-12 0 6 6 0 1 1 12 0ZM21 14a6 6 0 1 1-12 0 6 6 0 1 1 12 0Z',
   pencil: 'M4 16 17 3a2 2 0 0 1 3 0l1 1a2 2 0 0 1 0 3L8 20l-6 2zM15 5l4 4M4 16l4 4',
   erase: 'm3 13 10-10a2 2 0 0 1 3 0l5 5a2 2 0 0 1 0 3L11 21H8l-5-5a2 2 0 0 1 0-3ZM8 8l8 8M10 21h12',
   fill: 'm3 11 8-8 9 9-9 9a2 2 0 0 1-3 0l-6-6q-1-2 1-4ZM3 12h16M4 2l8 8M21 16q-4 5 0 6 4-1 0-6Z',
@@ -611,12 +1142,16 @@ const palettes = {
 };
 const landscape = {
   name: 'Sunset Lake',
-  grid: sunsetPixels.map(row => Array.from(row, code => sunsetColors[code.charCodeAt(0) - 65]))
+  fps: defaultFps,
+  frames: [sunsetPixels.map(row => Array.from(row, code => sunsetColors[code.charCodeAt(0) - 65]))]
 };
 const undoStack = [], redoStack = [];
-const saved = new WeakSet([landscape]);
+const jelly = jellyJump();
+const saved = new WeakSet([landscape, jelly]);
 const recent = [];
 let artwork = landscape;
+let frameIndex = 0;
+const currentGrid = () => artwork.frames[frameIndex];
 let tool = 'draw', previousTool = 'draw', color = '#AE8CFF';
 let stroke = null;
 let zoom = 1;
@@ -667,9 +1202,12 @@ function setupTools() {
 }
 
 function setColor(next) {
-  color = next.toUpperCase();
-  $('colorPicker').value = color;
-  $('colorPicker').parentElement.style.backgroundColor = color;
+  color = next.toUpperCase().replace(/^(#[0-9A-F]{6})FF$/, '$1');
+  const alpha = parseInt(color.slice(7) || 'FF', 16);
+  $('colorPicker').value = color.slice(0, 7);
+  $('colorPicker').parentElement.style.setProperty('--swatch', color);
+  $('opacity').value = alpha;
+  $('alphaValue').textContent = Math.round(alpha * 100 / 255) + '%';
   $('hex').value = color.slice(1);
   document.querySelectorAll('.swatch').forEach(button => {
     button.setAttribute('aria-pressed', button.dataset.color === color);
@@ -689,7 +1227,7 @@ function swatch(value) {
 
 function renderColors() {
   $('colorPalette').replaceChildren(...palettes[$('palette').value].map(swatch));
-  const source = recent.length ? recent : [...new Set(artwork.grid.flat())];
+  const source = recent.length ? recent : [...new Set(currentGrid().flat())];
   document.querySelector('.recent h3').textContent = recent.length ? 'Recent colors' : 'From artwork';
   const slots = Array.from({ length: 6 }, (_, index) => {
     const value = source.length > 6 ? source[Math.round(index * (source.length - 1) / 5)] : source[index];
@@ -712,12 +1250,13 @@ function rememberColor(value) {
 
 $('palette').onchange = renderColors;
 $('pick').onclick = () => selectTool('pick');
-$('colorPicker').oninput = e => setColor(e.target.value);
+$('colorPicker').oninput = e => setColor(e.target.value + color.slice(7));
+$('opacity').oninput = e => setColor(color.slice(0, 7) + Number(e.target.value).toString(16).padStart(2, '0'));
 $('hex').onchange = e => {
   let hex = e.target.value.trim().replace(/^#/, '');
-  if (hex.length === 3) hex = hex.replace(/./g, '$&$&');
-  if (/^[0-9a-f]{6}$/i.test(hex)) setColor('#' + hex);
-  else { setColor(color); notify('Enter a 3 or 6 digit hex color.'); }
+  if (hex.length === 3 || hex.length === 4) hex = hex.replace(/./g, '$&$&');
+  if (/^[0-9a-f]{6}([0-9a-f]{2})?$/i.test(hex)) setColor('#' + hex);
+  else { setColor(color); notify('Use RGB, RGBA, RRGGBB or RRGGBBAA.'); }
 };
 $('hex').onkeydown = e => { if (e.key === 'Enter') e.target.blur(); };
 
@@ -730,11 +1269,13 @@ function render(grid) {
   if (preview.width !== canvas.width || preview.height !== canvas.height) {
     preview.width = preview.height = canvas.width;
   }
-  preview.getContext('2d').drawImage(canvas, 0, 0);
+  const ctx = preview.getContext('2d');
+  ctx.clearRect(0, 0, preview.width, preview.height);
+  ctx.drawImage(canvas, 0, 0);
 }
 
 function layout() {
-  const size = artwork.grid.length;
+  const size = currentGrid().length;
   const padding = parseFloat(getComputedStyle(stage).paddingLeft);
   const available = Math.min(stage.clientWidth, stage.clientHeight) - padding * 2;
   const fit = Math.max(1, Math.floor(available / size));
@@ -759,30 +1300,41 @@ function setZoom(next) {
   stage.scrollTop += after.top + (centerY - before.top) * after.height / before.height - centerY;
 }
 
-function show(next) {
-  const resized = next.grid.length !== artwork.grid.length;
+function show(next, index = 0) {
+  stopPlayback();
+  const resized = next.frames[0].length !== currentGrid().length;
   artwork = next;
   if (resized) zoom = 1;
   $('projectName').textContent = artwork.name;
-  $('dimensions').textContent = artwork.grid.length + ' × ' + artwork.grid.length + ' px';
+  $('dimensions').textContent = next.frames[0].length + ' × ' + next.frames[0].length + ' px';
   $('undo').disabled = !undoStack.length;
   $('redo').disabled = !redoStack.length;
-  render(artwork.grid);
+  $('fps').value = next.fps;
+  refreshFrames();
+  selectFrame(index);
   if (!recent.length) renderColors();
   layout();
 }
 
-function commit(next) {
-  undoStack.push(artwork);
+// A stroke owns its grid. Other frames can be shared across history snapshots.
+function commit(next, index = frameIndex) {
+  undoStack.push({ artwork, frameIndex });
   if (undoStack.length > 60) undoStack.shift();
   redoStack.length = 0;
-  show(next);
+  show(next, index);
+}
+
+function commitGrid(grid) {
+  const frames = artwork.frames.slice();
+  frames[frameIndex] = grid;
+  commit({ ...artwork, frames });
 }
 
 function step(from, to) {
   if (stroke || !from.length) return;
-  to.push(artwork);
-  show(from.pop());
+  to.push({ artwork, frameIndex });
+  const state = from.pop();
+  show(state.artwork, state.frameIndex);
 }
 
 $('undo').onclick = () => step(undoStack, redoStack);
@@ -798,7 +1350,7 @@ new ResizeObserver(layout).observe(stage);
 
 function position(e) {
   const r = canvas.getBoundingClientRect();
-  const count = artwork.grid.length;
+  const count = currentGrid().length;
   return {
     x: Math.floor((e.clientX - r.left) * count / r.width),
     y: Math.floor((e.clientY - r.top) * count / r.height)
@@ -806,7 +1358,7 @@ function position(e) {
 }
 
 function inside({ x, y }) {
-  return x >= 0 && y >= 0 && x < artwork.grid.length && y < artwork.grid.length;
+  return x >= 0 && y >= 0 && x < currentGrid().length && y < currentGrid().length;
 }
 
 function hover(point) {
@@ -817,7 +1369,7 @@ function hover(point) {
   if (cursor.hidden) return;
   const width = stroke?.width ?? ($('brush').disabled ? 1 : Number($('brush').value));
   const offset = Math.floor((width - 1) / 2);
-  const count = artwork.grid.length;
+  const count = currentGrid().length;
   const left = Math.max(0, point.x - offset), top = Math.max(0, point.y - offset);
   const pct = n => 100 * n / count + '%';
   cursor.style.left = pct(left);
@@ -832,9 +1384,10 @@ canvas.addEventListener('pointerdown', e => {
   const point = position(e);
   if (!inside(point)) return;
   e.preventDefault();
+  stopPlayback();
   const active = e.button === 2 ? 'erase' : tool;
   if (active === 'pick') {
-    setColor(artwork.grid[point.y][point.x]);
+    setColor(currentGrid()[point.y][point.x]);
     selectTool(previousTool === 'erase' || previousTool === 'hand' ? 'draw' : previousTool);
     return;
   }
@@ -847,9 +1400,10 @@ canvas.addEventListener('pointerdown', e => {
     $('board').style.cursor = 'grabbing';
     return;
   }
+  const erase = active === 'erase' || (color.length === 9 && color.endsWith('00'));
   Object.assign(stroke, {
-    before: artwork.grid, grid: copyGrid(artwork.grid), start: point, last: point,
-    color: active === 'erase' ? white : color, width: Number($('brush').value)
+    before: currentGrid(), grid: copyGrid(currentGrid()), start: point, last: point,
+    color: erase ? transparent : color, width: Number($('brush').value)
   });
   strokeTo(stroke, point);
   render(stroke.grid);
@@ -883,8 +1437,8 @@ function finish(cancel = false) {
     return;
   }
   const changed = done.grid.some((row, y) => row.some((value, x) => value !== done.before[y][x]));
-  if (cancel || !changed) { render(artwork.grid); return; }
-  commit({ ...artwork, grid: done.grid });
+  if (cancel || !changed) { render(currentGrid()); return; }
+  commitGrid(done.grid);
   if (done.tool !== 'erase') rememberColor(done.color);
 }
 
@@ -902,10 +1456,12 @@ window.addEventListener('blur', () => finish(true));
 
 // Dialog contents are fixed markup. User names and saved drawings are inserted via DOM properties.
 function openDialog(title, html, action, submit) {
+  stopPlayback();
   if (stroke) finish(true);
   $('dialogTitle').textContent = title;
   $('content').innerHTML = html;
   $('confirm').parentElement.hidden = !action;
+  $('confirm').disabled = false;
   $('confirm').textContent = action || '';
   $('form').onsubmit = e => {
     e.preventDefault();
@@ -919,12 +1475,14 @@ function nameDialog(create) {
   const nameField = '<label>Artwork name<input id="name" class="field" maxlength="60" required></label>';
   const gridField = '<label>Grid size<select id="gridSize">' +
     [16, 32, 48, 64].map(size => '<option value="' + size + '">' + size + ' × ' + size + ' px</option>').join('') +
-    '</select></label>';
+    '</select></label><label>Background<select id="background">' +
+    '<option value="clear">Transparent</option><option value="white">White</option></select></label>';
   openDialog(create ? 'New canvas' : 'Rename artwork', nameField + (create ? gridField : ''),
     create ? 'Create canvas' : 'Rename', () => {
       const name = $('name').value.trim() || 'Untitled';
       if (create) {
-        commit({ name, grid: blank(Number($('gridSize').value)) });
+        const base = $('background').value === 'white' ? '#FFFFFF' : transparent;
+        commit({ name, frames: [blank(Number($('gridSize').value), base)], fps: defaultFps }, 0);
         selectTool('draw');
         setZoom(1);
       } else if (name !== artwork.name) commit({ ...artwork, name });
@@ -938,8 +1496,8 @@ function nameDialog(create) {
 $('new').onclick = () => nameDialog(true);
 $('rename').onclick = () => nameDialog(false);
 $('clear').onclick = () => {
-  openDialog('Clear canvas?', '<p>All pixels will turn white. You can undo this change.</p>',
-    'Clear canvas', () => commit({ ...artwork, grid: blank(artwork.grid.length) }));
+  openDialog('Clear frame?', '<p>This frame will become transparent. You can undo this change.</p>',
+    'Clear frame', () => commitGrid(blank(currentGrid().length)));
 };
 
 function readGallery() {
@@ -948,83 +1506,97 @@ function readGallery() {
   return list;
 }
 
-function isDrawing(item) {
-  const grid = item?.grid;
-  return Array.isArray(grid) && grid.length > 0 && grid.length <= 128 &&
-    grid.every(row => Array.isArray(row) && row.length === grid.length &&
-      row.every(c => typeof c === 'string' && /^#[a-f0-9]{6}$/i.test(c)));
-}
-
 $('save').onclick = () => {
+  if (stroke) return;
   try {
     const list = readGallery();
-    list.push({ ...artwork, gridSize: artwork.grid.length, timestamp: Date.now() });
+    list.push({ ...artwork, gridSize: currentGrid().length, timestamp: Date.now() });
     localStorage.setItem('pixelArtGallery', JSON.stringify(list));
     saved.add(artwork);
     notify('Saved to this browser’s gallery');
   } catch {
-    notify('Could not save in this browser. Export a PNG to keep your work.');
+    notify('Gallery full or unavailable. Export a project file to keep your work.');
   }
 };
 
 $('gallery').onclick = () => {
   openDialog('Gallery', '<p id="galleryInfo">Saved in this browser · Select a drawing to open it.</p><div class="cards"></div>');
   const cards = $('content').querySelector('.cards');
+  const picker = document.createElement('input');
+  picker.type = 'file';
+  picker.accept = '.json,application/json';
+  picker.hidden = true;
+  const load = document.createElement('button');
+  load.className = 'secondary';
+  load.type = 'button';
+  load.textContent = 'Open project file…';
+  load.onclick = () => picker.click();
+  cards.before(load, picker);
+  picker.onchange = async () => {
+    const file = picker.files[0];
+    if (!file) return;
+    try {
+      if (file.size > 16 * 1024 * 1024) throw new Error('File too large');
+      const project = readProject(JSON.parse(await file.text()));
+      if (!project) throw new Error('Invalid project');
+      if (!dialog.open || !picker.isConnected) return;
+      saved.add(project);
+      commit(project, 0);
+      dialog.close();
+    } catch {
+      if (picker.isConnected) $('galleryInfo').textContent = 'Choose a valid Pixel Art Creator JSON project (max 16 MB).';
+      picker.value = '';
+    }
+  };
   function addCard(item) {
     const button = document.createElement('button');
     button.type = 'button';
     const thumbnail = document.createElement('canvas');
-    paint(thumbnail, item.grid);
+    paint(thumbnail, item.frames[0]);
     const label = document.createElement('span');
     label.textContent = item.name;
     button.title = item.name;
-    button.append(thumbnail, label);
+    const info = document.createElement('small');
+    info.textContent = item.frames.length === 1 ? '1 frame' : item.frames.length + ' frames · ' + item.fps + ' FPS';
+    button.append(thumbnail, label, info);
     button.onclick = () => {
       saved.add(item);
-      commit(item);
+      commit(item, 0);
       setZoom(1);
       dialog.close();
     };
     cards.append(button);
   }
   try {
-    readGallery().filter(isDrawing).reverse().forEach((item, index) => {
-      const name = typeof item.name === 'string' && item.name ? item.name : 'Drawing ' + (index + 1);
-      addCard({ grid: item.grid, name });
-    });
+    readGallery().reverse().map(readProject).filter(Boolean).forEach(addCard);
   } catch {
-    $('galleryInfo').textContent = 'Local gallery unavailable. Use Export PNG to keep a copy.';
+    $('galleryInfo').textContent = 'Local gallery unavailable. You can still open and export project files.';
   }
+  addCard(jelly);
   addCard(landscape);
 };
 
 $('expand').onclick = () => {
   openDialog(artwork.name, '<canvas class="full" id="largePreview"></canvas>');
-  paint($('largePreview'), artwork.grid);
+  let i = frameIndex;
+  const preview = $('largePreview');
+  paint(preview, currentGrid());
+  if (artwork.frames.length > 1) {
+    const timer = setInterval(() => {
+      i = (i + 1) % artwork.frames.length;
+      paint(preview, artwork.frames[i]);
+    }, 1000 / artwork.fps);
+    dialog.addEventListener('close', () => clearInterval(timer), { once: true });
+  }
 };
 
-$('export').onclick = () => {
-  const size = artwork.grid.length;
-  const options = [1, 2, 4, 6, 8, 10, 12, 16, 32].map(scale =>
-    '<option value="' + scale + '">' + scale + '×  ·  ' + size * scale + ' × ' + size * scale + ' px</option>');
-  openDialog('Export PNG', '<label>Image size<select id="pixelSize">' + options.join('') +
-    '</select></label><p>The grid and editor controls won’t appear in the PNG.</p>', 'Download PNG', () => {
-    const out = document.createElement('canvas');
-    out.width = out.height = size * Number($('pixelSize').value);
-    const ctx = out.getContext('2d');
-    ctx.imageSmoothingEnabled = false;
-    ctx.drawImage(canvas, 0, 0, out.width, out.height);
-    const link = document.createElement('a');
-    link.download = artwork.name.replace(/[^\p{L}\p{N}._ -]/gu, '_') + '.png';
-    link.href = out.toDataURL('image/png');
-    link.click();
-  });
-  $('pixelSize').value = '10';
-};
+$('export').onclick = exportDialog;
 
 $('help').onclick = () => {
   const rows = tools.map(([, label, key]) => [label, key]).concat([
     ['Undo / redo', 'Ctrl Z / Ctrl Shift Z'], ['Save to gallery', 'Ctrl S'],
+    ['Play / pause', 'Space'], ['Previous / next frame', ', / .'],
+    ['Add / duplicate frame', 'N / D'], ['Onion skin', 'O'],
     ['Grid', 'G'], ['Zoom', '+ / −'], ['Fit to window', '0'], ['Quick erase', 'Right-click']
   ]);
   openDialog('Shortcuts', '<div class="shortcuts">' + rows.map(([label, key]) =>
@@ -1043,9 +1615,23 @@ document.addEventListener('keydown', e => {
     if (action) { e.preventDefault(); $(action).click(); }
     return;
   }
+  if (key === ' ' && artwork.frames.length > 1) {
+    e.preventDefault();
+    if (!e.repeat) $('play').click();
+    return;
+  }
+  if (key === ',' || key === '.') {
+    stopPlayback();
+    const length = artwork.frames.length;
+    selectFrame((frameIndex + (key === ',' ? -1 : 1) + length) % length);
+    return;
+  }
   const next = tools.find(item => item[2].toLowerCase() === key);
   if (next) selectTool(next[0]);
-  const action = { g: 'grid', '+': 'larger', '=': 'larger', '-': 'smaller', '0': 'fit', '?': 'help' }[key];
+  const action = {
+    n: 'addFrame', d: 'duplicate', o: 'onion', g: 'grid',
+    '+': 'larger', '=': 'larger', '-': 'smaller', '0': 'fit', '?': 'help'
+  }[key];
   if (action) $(action).click();
 });
 
@@ -1057,6 +1643,7 @@ window.addEventListener('beforeunload', e => {
 });
 
 setupTools();
+setupTimeline();
 show(landscape);
 </script>
 </body>

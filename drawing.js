@@ -1,8 +1,8 @@
 // The grid holds the image at its native resolution. Zoom and grid lines are display-only.
-const white = '#FFFFFF';
+const transparent = '#00000000';
 
-function blank(size) {
-  return Array.from({ length: size }, () => Array(size).fill(white));
+function blank(size, color = transparent) {
+  return Array.from({ length: size }, () => Array(size).fill(color));
 }
 
 function copyGrid(grid) {
@@ -17,6 +17,9 @@ function paint(canvas, grid, previous) {
   const ctx = canvas.getContext('2d');
   grid.forEach((row, y) => row.forEach((color, x) => {
     if (previous?.[y][x] === color) return;
+    // A stroke replaces a pixel. Repeated samples must not accumulate alpha.
+    if (color.length === 9) ctx.clearRect(x, y, 1, 1);
+    if (color === transparent) return;
     ctx.fillStyle = color;
     ctx.fillRect(x, y, 1, 1);
   }));

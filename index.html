@@ -8,6 +8,8 @@
   <link rel="stylesheet" href="style.css">
   <script defer src="landscape.js"></script>
   <script defer src="drawing.js"></script>
+  <script defer src="animation.js"></script>
+  <script defer src="export.js"></script>
   <script defer src="script.js"></script>
 </head>
 <body>
@@ -24,7 +26,7 @@
       <button id="new" title="New canvas" aria-label="New canvas"><i data-icon="plus"></i><span>New</span></button>
       <button id="gallery" title="Gallery" aria-label="Gallery"><i data-icon="gallery"></i><span>Gallery</span></button>
       <button id="save" class="secondary" title="Save to gallery (Ctrl+S)" aria-label="Save to gallery"><i data-icon="save"></i><span>Save</span></button>
-      <button id="export" class="primary" title="Export PNG" aria-label="Export PNG"><i data-icon="download"></i><span>Export PNG</span></button>
+      <button id="export" class="primary" title="Export frame, animation or sprite sheet" aria-label="Export"><i data-icon="download"></i><span>Export</span></button>
     </nav>
   </header>
 
@@ -32,7 +34,7 @@
     <aside class="rail" aria-label="Drawing tools">
       <div id="tools" role="group" aria-label="Tools"></div>
       <div class="rail-bottom">
-        <button id="clear" title="Clear canvas" aria-label="Clear canvas"><i data-icon="trash"></i></button>
+        <button id="clear" title="Clear frame" aria-label="Clear frame"><i data-icon="trash"></i></button>
         <button id="help" title="Keyboard shortcuts (?)" aria-label="Keyboard shortcuts"><i data-icon="keyboard"></i></button>
       </div>
     </aside>
@@ -61,11 +63,33 @@
       </div>
       <div id="stage">
         <div id="board">
+          <canvas id="onionLayer" aria-hidden="true" hidden></canvas>
           <canvas id="pixelCanvas" aria-label="Pixel drawing canvas"></canvas>
           <div id="lines"></div>
           <div id="cursor" hidden></div>
         </div>
       </div>
+      <section class="timeline" aria-label="Animation timeline">
+        <div class="timeline-bar">
+          <button id="play" class="play" title="Play animation (Space)" aria-label="Play animation"><i data-icon="play"></i></button>
+          <label class="speed"><input type="number" id="fps" min="1" max="60" step="1" value="8" aria-label="Frames per second"> FPS</label>
+          <span class="divider"></span>
+          <span id="counter"></span>
+          <div class="frame-actions">
+            <button id="onion" title="Show previous frame (O)" aria-label="Onion skin" aria-pressed="false"><i data-icon="onion"></i><span>Onion skin</span></button>
+            <span class="divider"></span>
+            <button id="left" title="Move frame left" aria-label="Move frame left"><i data-icon="left"></i></button>
+            <button id="right" title="Move frame right" aria-label="Move frame right"><i data-icon="right"></i></button>
+            <button id="duplicate" title="Duplicate frame (D)" aria-label="Duplicate frame"><i data-icon="copy"></i><span>Duplicate</span></button>
+            <button id="deleteFrame" title="Delete frame" aria-label="Delete frame"><i data-icon="trash"></i></button>
+          </div>
+        </div>
+        <div class="strip">
+          <div id="frames" role="group" aria-label="Frames"></div>
+          <button id="addFrame" title="Add blank frame (N)" aria-label="Add blank frame"><i data-icon="plus"></i></button>
+          <button id="example" title="Open the Jelly Jump example" hidden><canvas width="32" height="32"></canvas>Try animation</button>
+        </div>
+      </section>
       <footer>
         <span><i data-icon="canvas"></i><span id="dimensions"></span></span>
         <span id="coords"></span>
@@ -81,9 +105,13 @@
           <label class="color-well" title="Choose a custom color">
             <input id="colorPicker" type="color" aria-label="Custom color">
           </label>
-          <label class="hex">#<input id="hex" maxlength="7" spellcheck="false" aria-label="Hex color"></label>
+          <label class="hex">#<input id="hex" maxlength="9" spellcheck="false" aria-label="Hex color"></label>
           <button id="pick" title="Eyedropper (I)" aria-label="Eyedropper"><i data-icon="pick"></i></button>
         </div>
+        <label class="opacity">Opacity
+          <input type="range" min="0" max="255" value="255" id="opacity" aria-label="Opacity">
+          <span id="alphaValue">100%</span>
+        </label>
         <div class="palette-heading">
           <h2>Palette</h2>
           <select id="palette" aria-label="Palette">

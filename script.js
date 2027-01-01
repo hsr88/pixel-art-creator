@@ -5,6 +5,12 @@ const canvas = $('pixelCanvas');
 const stage = $('stage');
 const dialog = $('dialog');
 const icons = {
+  play: 'M6 4l13 8-13 8z',
+  pause: 'M7 5h2v14H7zM15 5h2v14h-2z',
+  left: 'M20 12H4m7-7-7 7 7 7',
+  right: 'M4 12h16m-7-7 7 7-7 7',
+  copy: 'M9 9h12v12H9zM15 6V3H3v12h3',
+  onion: 'M15 10a6 6 0 1 1-12 0 6 6 0 1 1 12 0ZM21 14a6 6 0 1 1-12 0 6 6 0 1 1 12 0Z',
   pencil: 'M4 16 17 3a2 2 0 0 1 3 0l1 1a2 2 0 0 1 0 3L8 20l-6 2zM15 5l4 4M4 16l4 4',
   erase: 'm3 13 10-10a2 2 0 0 1 3 0l5 5a2 2 0 0 1 0 3L11 21H8l-5-5a2 2 0 0 1 0-3ZM8 8l8 8M10 21h12',
   fill: 'm3 11 8-8 9 9-9 9a2 2 0 0 1-3 0l-6-6q-1-2 1-4ZM3 12h16M4 2l8 8M21 16q-4 5 0 6 4-1 0-6Z',
@@ -52,12 +58,16 @@ const palettes = {
 };
 const landscape = {
   name: 'Sunset Lake',
-  grid: sunsetPixels.map(row => Array.from(row, code => sunsetColors[code.charCodeAt(0) - 65]))
+  fps: defaultFps,
+  frames: [sunsetPixels.map(row => Array.from(row, code => sunsetColors[code.charCodeAt(0) - 65]))]
 };
 const undoStack = [], redoStack = [];
-const saved = new WeakSet([landscape]);
+const jelly = jellyJump();
+const saved = new WeakSet([landscape, jelly]);
 const recent = [];
 let artwork = landscape;
+let frameIndex = 0;
+const currentGrid = () => artwork.frames[frameIndex];
 let tool = 'draw', previousTool = 'draw', color = '#AE8CFF';
 let stroke = null;
 let zoom = 1;
@@ -108,9 +118,12 @@ function setupTools() {
 }
 
 function setColor(next) {
-  color = next.toUpperCase();
-  $('colorPicker').value = color;
-  $('colorPicker').parentElement.style.backgroundColor = color;
+  color = next.toUpperCase().replace(/^(#[0-9A-F]{6})FF$/, '$1');
+  const alpha = parseInt(color.slice(7) || 'FF', 16);
+  $('colorPicker').value = color.slice(0, 7);
+  $('colorPicker').parentElement.style.setProperty('--swatch', color);
+  $('opacity').value = alpha;
+  $('alphaValue').textContent = Math.round(alpha * 100 / 255) + '%';
   $('hex').value = color.slice(1);
   document.querySelectorAll('.swatch').forEach(button => {
     button.setAttribute('aria-pressed', button.dataset.color === color);
@@ -130,7 +143,7 @@ function swatch(value) {
 
 function renderColors() {
   $('colorPalette').replaceChildren(...palettes[$('palette').value].map(swatch));
-  const source = recent.length ? recent : [...new Set(artwork.grid.flat())];
+  const source = recent.length ? recent : [...new Set(currentGrid().flat())];
   document.querySelector('.recent h3').textContent = recent.length ? 'Recent colors' : 'From artwork';
   const slots = Array.from({ length: 6 }, (_, index) => {
     const value = source.length > 6 ? source[Math.round(index * (source.length - 1) / 5)] : source[index];
@@ -153,12 +166,13 @@ function rememberColor(value) {
 
 $('palette').onchange = renderColors;
 $('pick').onclick = () => selectTool('pick');
-$('colorPicker').oninput = e => setColor(e.target.value);
+$('colorPicker').oninput = e => setColor(e.target.value + color.slice(7));
+$('opacity').oninput = e => setColor(color.slice(0, 7) + Number(e.target.value).toString(16).padStart(2, '0'));
 $('hex').onchange = e => {
   let hex = e.target.value.trim().replace(/^#/, '');
-  if (hex.length === 3) hex = hex.replace(/./g, '$&$&');
-  if (/^[0-9a-f]{6}$/i.test(hex)) setColor('#' + hex);
-  else { setColor(color); notify('Enter a 3 or 6 digit hex color.'); }
+  if (hex.length === 3 || hex.length === 4) hex = hex.replace(/./g, '$&$&');
+  if (/^[0-9a-f]{6}([0-9a-f]{2})?$/i.test(hex)) setColor('#' + hex);
+  else { setColor(color); notify('Use RGB, RGBA, RRGGBB or RRGGBBAA.'); }
 };
 $('hex').onkeydown = e => { if (e.key === 'Enter') e.target.blur(); };
 
@@ -171,11 +185,13 @@ function render(grid) {
   if (preview.width !== canvas.width || preview.height !== canvas.height) {
     preview.width = preview.height = canvas.width;
   }
-  preview.getContext('2d').drawImage(canvas, 0, 0);
+  const ctx = preview.getContext('2d');
+  ctx.clearRect(0, 0, preview.width, preview.height);
+  ctx.drawImage(canvas, 0, 0);
 }
 
 function layout() {
-  const size = artwork.grid.length;
+  const size = currentGrid().length;
   const padding = parseFloat(getComputedStyle(stage).paddingLeft);
   const available = Math.min(stage.clientWidth, stage.clientHeight) - padding * 2;
   const fit = Math.max(1, Math.floor(available / size));
@@ -200,30 +216,41 @@ function setZoom(next) {
   stage.scrollTop += after.top + (centerY - before.top) * after.height / before.height - centerY;
 }
 
-function show(next) {
-  const resized = next.grid.length !== artwork.grid.length;
+function show(next, index = 0) {
+  stopPlayback();
+  const resized = next.frames[0].length !== currentGrid().length;
   artwork = next;
   if (resized) zoom = 1;
   $('projectName').textContent = artwork.name;
-  $('dimensions').textContent = artwork.grid.length + ' × ' + artwork.grid.length + ' px';
+  $('dimensions').textContent = next.frames[0].length + ' × ' + next.frames[0].length + ' px';
   $('undo').disabled = !undoStack.length;
   $('redo').disabled = !redoStack.length;
-  render(artwork.grid);
+  $('fps').value = next.fps;
+  refreshFrames();
+  selectFrame(index);
   if (!recent.length) renderColors();
   layout();
 }
 
-function commit(next) {
-  undoStack.push(artwork);
+// A stroke owns its grid. Other frames can be shared across history snapshots.
+function commit(next, index = frameIndex) {
+  undoStack.push({ artwork, frameIndex });
   if (undoStack.length > 60) undoStack.shift();
   redoStack.length = 0;
-  show(next);
+  show(next, index);
+}
+
+function commitGrid(grid) {
+  const frames = artwork.frames.slice();
+  frames[frameIndex] = grid;
+  commit({ ...artwork, frames });
 }
 
 function step(from, to) {
   if (stroke || !from.length) return;
-  to.push(artwork);
-  show(from.pop());
+  to.push({ artwork, frameIndex });
+  const state = from.pop();
+  show(state.artwork, state.frameIndex);
 }
 
 $('undo').onclick = () => step(undoStack, redoStack);
@@ -239,7 +266,7 @@ new ResizeObserver(layout).observe(stage);
 
 function position(e) {
   const r = canvas.getBoundingClientRect();
-  const count = artwork.grid.length;
+  const count = currentGrid().length;
   return {
     x: Math.floor((e.clientX - r.left) * count / r.width),
     y: Math.floor((e.clientY - r.top) * count / r.height)
@@ -247,7 +274,7 @@ function position(e) {
 }
 
 function inside({ x, y }) {
-  return x >= 0 && y >= 0 && x < artwork.grid.length && y < artwork.grid.length;
+  return x >= 0 && y >= 0 && x < currentGrid().length && y < currentGrid().length;
 }
 
 function hover(point) {
@@ -258,7 +285,7 @@ function hover(point) {
   if (cursor.hidden) return;
   const width = stroke?.width ?? ($('brush').disabled ? 1 : Number($('brush').value));
   const offset = Math.floor((width - 1) / 2);
-  const count = artwork.grid.length;
+  const count = currentGrid().length;
   const left = Math.max(0, point.x - offset), top = Math.max(0, point.y - offset);
   const pct = n => 100 * n / count + '%';
   cursor.style.left = pct(left);
@@ -273,9 +300,10 @@ canvas.addEventListener('pointerdown', e => {
   const point = position(e);
   if (!inside(point)) return;
   e.preventDefault();
+  stopPlayback();
   const active = e.button === 2 ? 'erase' : tool;
   if (active === 'pick') {
-    setColor(artwork.grid[point.y][point.x]);
+    setColor(currentGrid()[point.y][point.x]);
     selectTool(previousTool === 'erase' || previousTool === 'hand' ? 'draw' : previousTool);
     return;
   }
@@ -288,9 +316,10 @@ canvas.addEventListener('pointerdown', e => {
     $('board').style.cursor = 'grabbing';
     return;
   }
+  const erase = active === 'erase' || (color.length === 9 && color.endsWith('00'));
   Object.assign(stroke, {
-    before: artwork.grid, grid: copyGrid(artwork.grid), start: point, last: point,
-    color: active === 'erase' ? white : color, width: Number($('brush').value)
+    before: currentGrid(), grid: copyGrid(currentGrid()), start: point, last: point,
+    color: erase ? transparent : color, width: Number($('brush').value)
   });
   strokeTo(stroke, point);
   render(stroke.grid);
@@ -324,8 +353,8 @@ function finish(cancel = false) {
     return;
   }
   const changed = done.grid.some((row, y) => row.some((value, x) => value !== done.before[y][x]));
-  if (cancel || !changed) { render(artwork.grid); return; }
-  commit({ ...artwork, grid: done.grid });
+  if (cancel || !changed) { render(currentGrid()); return; }
+  commitGrid(done.grid);
   if (done.tool !== 'erase') rememberColor(done.color);
 }
 
@@ -343,10 +372,12 @@ window.addEventListener('blur', () => finish(true));
 
 // Dialog contents are fixed markup. User names and saved drawings are inserted via DOM properties.
 function openDialog(title, html, action, submit) {
+  stopPlayback();
   if (stroke) finish(true);
   $('dialogTitle').textContent = title;
   $('content').innerHTML = html;
   $('confirm').parentElement.hidden = !action;
+  $('confirm').disabled = false;
   $('confirm').textContent = action || '';
   $('form').onsubmit = e => {
     e.preventDefault();
@@ -360,12 +391,14 @@ function nameDialog(create) {
   const nameField = '<label>Artwork name<input id="name" class="field" maxlength="60" required></label>';
   const gridField = '<label>Grid size<select id="gridSize">' +
     [16, 32, 48, 64].map(size => '<option value="' + size + '">' + size + ' × ' + size + ' px</option>').join('') +
-    '</select></label>';
+    '</select></label><label>Background<select id="background">' +
+    '<option value="clear">Transparent</option><option value="white">White</option></select></label>';
   openDialog(create ? 'New canvas' : 'Rename artwork', nameField + (create ? gridField : ''),
     create ? 'Create canvas' : 'Rename', () => {
       const name = $('name').value.trim() || 'Untitled';
       if (create) {
-        commit({ name, grid: blank(Number($('gridSize').value)) });
+        const base = $('background').value === 'white' ? '#FFFFFF' : transparent;
+        commit({ name, frames: [blank(Number($('gridSize').value), base)], fps: defaultFps }, 0);
         selectTool('draw');
         setZoom(1);
       } else if (name !== artwork.name) commit({ ...artwork, name });
@@ -379,8 +412,8 @@ function nameDialog(create) {
 $('new').onclick = () => nameDialog(true);
 $('rename').onclick = () => nameDialog(false);
 $('clear').onclick = () => {
-  openDialog('Clear canvas?', '<p>All pixels will turn white. You can undo this change.</p>',
-    'Clear canvas', () => commit({ ...artwork, grid: blank(artwork.grid.length) }));
+  openDialog('Clear frame?', '<p>This frame will become transparent. You can undo this change.</p>',
+    'Clear frame', () => commitGrid(blank(currentGrid().length)));
 };
 
 function readGallery() {
@@ -389,83 +422,97 @@ function readGallery() {
   return list;
 }
 
-function isDrawing(item) {
-  const grid = item?.grid;
-  return Array.isArray(grid) && grid.length > 0 && grid.length <= 128 &&
-    grid.every(row => Array.isArray(row) && row.length === grid.length &&
-      row.every(c => typeof c === 'string' && /^#[a-f0-9]{6}$/i.test(c)));
-}
-
 $('save').onclick = () => {
+  if (stroke) return;
   try {
     const list = readGallery();
-    list.push({ ...artwork, gridSize: artwork.grid.length, timestamp: Date.now() });
+    list.push({ ...artwork, gridSize: currentGrid().length, timestamp: Date.now() });
     localStorage.setItem('pixelArtGallery', JSON.stringify(list));
     saved.add(artwork);
     notify('Saved to this browser’s gallery');
   } catch {
-    notify('Could not save in this browser. Export a PNG to keep your work.');
+    notify('Gallery full or unavailable. Export a project file to keep your work.');
   }
 };
 
 $('gallery').onclick = () => {
   openDialog('Gallery', '<p id="galleryInfo">Saved in this browser · Select a drawing to open it.</p><div class="cards"></div>');
   const cards = $('content').querySelector('.cards');
+  const picker = document.createElement('input');
+  picker.type = 'file';
+  picker.accept = '.json,application/json';
+  picker.hidden = true;
+  const load = document.createElement('button');
+  load.className = 'secondary';
+  load.type = 'button';
+  load.textContent = 'Open project file…';
+  load.onclick = () => picker.click();
+  cards.before(load, picker);
+  picker.onchange = async () => {
+    const file = picker.files[0];
+    if (!file) return;
+    try {
+      if (file.size > 16 * 1024 * 1024) throw new Error('File too large');
+      const project = readProject(JSON.parse(await file.text()));
+      if (!project) throw new Error('Invalid project');
+      if (!dialog.open || !picker.isConnected) return;
+      saved.add(project);
+      commit(project, 0);
+      dialog.close();
+    } catch {
+      if (picker.isConnected) $('galleryInfo').textContent = 'Choose a valid Pixel Art Creator JSON project (max 16 MB).';
+      picker.value = '';
+    }
+  };
   function addCard(item) {
     const button = document.createElement('button');
     button.type = 'button';
     const thumbnail = document.createElement('canvas');
-    paint(thumbnail, item.grid);
+    paint(thumbnail, item.frames[0]);
     const label = document.createElement('span');
     label.textContent = item.name;
     button.title = item.name;
-    button.append(thumbnail, label);
+    const info = document.createElement('small');
+    info.textContent = item.frames.length === 1 ? '1 frame' : item.frames.length + ' frames · ' + item.fps + ' FPS';
+    button.append(thumbnail, label, info);
     button.onclick = () => {
       saved.add(item);
-      commit(item);
+      commit(item, 0);
       setZoom(1);
       dialog.close();
     };
     cards.append(button);
   }
   try {
-    readGallery().filter(isDrawing).reverse().forEach((item, index) => {
-      const name = typeof item.name === 'string' && item.name ? item.name : 'Drawing ' + (index + 1);
-      addCard({ grid: item.grid, name });
-    });
+    readGallery().reverse().map(readProject).filter(Boolean).forEach(addCard);
   } catch {
-    $('galleryInfo').textContent = 'Local gallery unavailable. Use Export PNG to keep a copy.';
+    $('galleryInfo').textContent = 'Local gallery unavailable. You can still open and export project files.';
   }
+  addCard(jelly);
   addCard(landscape);
 };
 
 $('expand').onclick = () => {
   openDialog(artwork.name, '<canvas class="full" id="largePreview"></canvas>');
-  paint($('largePreview'), artwork.grid);
+  let i = frameIndex;
+  const preview = $('largePreview');
+  paint(preview, currentGrid());
+  if (artwork.frames.length > 1) {
+    const timer = setInterval(() => {
+      i = (i + 1) % artwork.frames.length;
+      paint(preview, artwork.frames[i]);
+    }, 1000 / artwork.fps);
+    dialog.addEventListener('close', () => clearInterval(timer), { once: true });
+  }
 };
 
-$('export').onclick = () => {
-  const size = artwork.grid.length;
-  const options = [1, 2, 4, 6, 8, 10, 12, 16, 32].map(scale =>
-    '<option value="' + scale + '">' + scale + '×  ·  ' + size * scale + ' × ' + size * scale + ' px</option>');
-  openDialog('Export PNG', '<label>Image size<select id="pixelSize">' + options.join('') +
-    '</select></label><p>The grid and editor controls won’t appear in the PNG.</p>', 'Download PNG', () => {
-    const out = document.createElement('canvas');
-    out.width = out.height = size * Number($('pixelSize').value);
-    const ctx = out.getContext('2d');
-    ctx.imageSmoothingEnabled = false;
-    ctx.drawImage(canvas, 0, 0, out.width, out.height);
-    const link = document.createElement('a');
-    link.download = artwork.name.replace(/[^\p{L}\p{N}._ -]/gu, '_') + '.png';
-    link.href = out.toDataURL('image/png');
-    link.click();
-  });
-  $('pixelSize').value = '10';
-};
+$('export').onclick = exportDialog;
 
 $('help').onclick = () => {
   const rows = tools.map(([, label, key]) => [label, key]).concat([
     ['Undo / redo', 'Ctrl Z / Ctrl Shift Z'], ['Save to gallery', 'Ctrl S'],
+    ['Play / pause', 'Space'], ['Previous / next frame', ', / .'],
+    ['Add / duplicate frame', 'N / D'], ['Onion skin', 'O'],
     ['Grid', 'G'], ['Zoom', '+ / −'], ['Fit to window', '0'], ['Quick erase', 'Right-click']
   ]);
   openDialog('Shortcuts', '<div class="shortcuts">' + rows.map(([label, key]) =>
@@ -484,9 +531,23 @@ document.addEventListener('keydown', e => {
     if (action) { e.preventDefault(); $(action).click(); }
     return;
   }
+  if (key === ' ' && artwork.frames.length > 1) {
+    e.preventDefault();
+    if (!e.repeat) $('play').click();
+    return;
+  }
+  if (key === ',' || key === '.') {
+    stopPlayback();
+    const length = artwork.frames.length;
+    selectFrame((frameIndex + (key === ',' ? -1 : 1) + length) % length);
+    return;
+  }
   const next = tools.find(item => item[2].toLowerCase() === key);
   if (next) selectTool(next[0]);
-  const action = { g: 'grid', '+': 'larger', '=': 'larger', '-': 'smaller', '0': 'fit', '?': 'help' }[key];
+  const action = {
+    n: 'addFrame', d: 'duplicate', o: 'onion', g: 'grid',
+    '+': 'larger', '=': 'larger', '-': 'smaller', '0': 'fit', '?': 'help'
+  }[key];
   if (action) $(action).click();
 });
 
@@ -498,4 +559,5 @@ window.addEventListener('beforeunload', e => {
 });
 
 setupTools();
+setupTimeline();
 show(landscape);
